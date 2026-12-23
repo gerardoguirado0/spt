@@ -248,6 +248,11 @@ def corrida(ahora=None, cliente=None, sin_red_odds=False):
     cands, nuevo_tablero = [], None
     if not sin_red_odds and not cli.clave:
         avisos.append("Falta la clave de Odds API (secreto ODDS_API_KEY): no se buscan picks nuevos.")
+    elif not sin_red_odds and "quedan" not in cli.e and ahora.hour < cfg["hora_consulta_utc"]:
+        try:  # clave recién puesta: se comprueba con una consulta que no gasta créditos
+            cli.abre()
+        except ErrorOdds as x:
+            avisos.append(str(x) + ".")
     elif not sin_red_odds and ahora.hour >= cfg["hora_consulta_utc"] and not pedidos.get("_listo"):
         nuevo_tablero = []
 

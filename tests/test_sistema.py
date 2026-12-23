@@ -199,3 +199,12 @@ def test_empareja_no_confunde_equipos():
     e, _ = oddsapi.empareja({"commence_time": "2026-12-26T15:00:00Z", "home_team": "Manchester United", "away_team": "Chelsea"}, ps)
     assert e["id"] == 2
     assert oddsapi.empareja({"commence_time": "2026-12-26T15:00:00Z", "home_team": "Everton", "away_team": "Fulham"}, ps)[0] is None
+
+
+def test_clave_nueva_se_comprueba_gratis_antes_de_la_hora(mundo):
+    mp, _, llam, tmp = mundo
+    mp.setenv("ODDS_API_KEY", "k")
+    for h in (4, 5):
+        motor.corrida(AH.replace(hour=h))
+    assert llam == ["sports"]
+    assert json.loads((tmp / "data/estado.json").read_text())["creditos"]["quedan"] == 480

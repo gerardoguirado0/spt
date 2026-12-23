@@ -31,7 +31,9 @@ const us=x=>(x>0?"+":"−")+Math.abs(x);
 const fe=s=>new Date(s).toLocaleString("es-MX",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
 const tabla=(h,f)=>`<div class="x"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${f.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 const col=(x,t)=>`<span class="${cl(x)}">${t}</span>`;
-fetch("datos.json?"+Date.now()).then(r=>r.json()).then(d=>{
+// Pages no se republica con los commits de la automatización: se leen los datos directo del repositorio
+const RAW="https://raw.githubusercontent.com/gerardoguirado0/spt/main/docs/",lee=u=>fetch(u+"?"+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()});
+lee(RAW+"datos.json").catch(()=>lee("datos.json")).then(d=>{
  document.getElementById("est").textContent=(d.validado?"Validado: ":"En papel, sin dinero real. ")+d.motivo+". Actualizado: "+fe(d.actualizado);
  const v=d.valor,k=(t,c,s,x)=>`<div><span>${t}</span><div class="cifra ${cl(x)}">${c}</div><span>${s}</span></div>`;
  let h=`<section class="kp">${k("Yield",pc(v.yield),v.error?`margen de error ±${(v.error*100).toFixed(0)}%`:"meta: 10%",v.yield)}${k("Unidades",un(v.u),`${v.apostado}u apostadas`,v.u)}${k("Récord",`${v.g}-${v.p}-${v.e}`,"ganadas, perdidas, push")}${k("CLV medio",pc(v.clv),`${v.n_clv} con cuota de cierre`,v.clv)}${k("Créditos",d.creditos.quedan??"—","Odds API, este mes")}</section>`;
@@ -45,6 +47,6 @@ fetch("datos.json?"+Date.now()).then(r=>r.json()).then(d=>{
  h+=`<h2>Lo que ha aprendido</h2><p class="h">Cuánto pesa el modelo propio frente al mercado. Sube solo si acierta donde el mercado falla.</p>${tabla(["","Ganador y hándicap","Total","Partidos"],d.pesos.map(w=>[e(w.k),`${(w.margen.w*100).toFixed(0)}% <span class="h">±${(w.margen.de*100).toFixed(0)}</span>`,["Tenis","Props"].includes(w.k)?"—":`${(w.total.w*100).toFixed(0)}% <span class="h">±${(w.total.de*100).toFixed(0)}</span>`,w.margen.n]))}`;
  if(d.segmentos.length)h+=`<h2>Confianza por mercado</h2>${tabla(["","Picks","Confianza en su EV","Stake","Motivo"],d.segmentos.map(s=>[e(s.k),s.n,(s.confianza*100).toFixed(0)+"%",s.pausa?"En pausa":s.factor<1?"Medio":"Normal",e(s.motivo)||"—"]))}`;
  if(d.cerrados.length)h+=`<h2>Últimos resultados</h2>${tabla(["Pick","Fecha","Momio","Marcador","Resultado","CLV"],d.cerrados.map(p=>[`${e(p.pick)}<br><span class="h">${e(p.l)} vs ${e(p.v)}</span>`,fe(p.ini).split(",").slice(0,2).join(","),us(p.us),p.marcador||"—",col(p.unidades,p.estado=="anulada"?"Anulada":un(p.unidades)),col(p.clv,pc(p.clv))]))}`;
- document.getElementById("m").innerHTML=h+`<footer>+18. Información y entretenimiento, sin garantía de ganancia. Un mejor precio en una casa puede no estar en la tuya: respeta la cuota mínima. <a href="picks.csv">Descargar picks (CSV)</a></footer>`;
+ document.getElementById("m").innerHTML=h+`<footer>+18. Información y entretenimiento, sin garantía de ganancia. Un mejor precio en una casa puede no estar en la tuya: respeta la cuota mínima. <a href="${RAW}picks.csv">Descargar picks (CSV)</a></footer>`;
 }).catch(()=>{document.getElementById("est").textContent="No se pudieron cargar los datos. Vuelve a intentarlo en unos minutos."});
 </script></body></html>
