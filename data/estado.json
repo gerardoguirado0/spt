@@ -270,6 +270,8 @@
  },
  "consultas": {},
  "dia_consultas": "2026-12-23",
- "actualizado": "2026-12-23T04:23Z",
- "avisos": []
+ "actualizado": "2026-12-23T04:28Z",
+ "avisos": [
+  "Falta la clave de Odds API (secreto ODDS_API_KEY): no se buscan picks nuevos."
+ ]
 }
