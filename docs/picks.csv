@@ -1,1 +1,12 @@
 fecha,deporte,mercado,descripcion,cuota_decimal,ev_pct,stake_u,estado,casa,cuota_cierre,etiquetas,notas
+2026-12-24,NBA,Props,"Phoenix Suns vs Indiana Pacers: Andrew Nembhard, menos de 14.5 puntos",1.87,7.01,0.75,Pendiente,betmgm,,algoritmo valor,Pasó de 14.5 en 1 de sus últimos 10 juegos; promedio 9.5.
+2026-12-24,NBA,Props,"Phoenix Suns vs Indiana Pacers: Dejounte Murray, menos de 15.5 puntos",2.0,6.85,0.75,Pendiente,pinnacle,,algoritmo valor,Pasó de 15.5 en 1 de sus últimos 7 juegos; promedio 11.4.
+2026-12-24,NBA,Props,"Washington Wizards vs Cleveland Cavaliers: Evan Mobley, menos de 3.5 asistencias",1.74,6.72,0.75,Pendiente,betmgm,,algoritmo valor,Pasó de 3.5 en 3 de sus últimos 7 juegos; promedio 2.7.
+2026-12-24,NBA,Props,"Sacramento Kings vs Dallas Mavericks: Caleb Martin, menos de 3.5 rebotes",2.22,5.97,0.75,Pendiente,fanduel,,algoritmo valor,Pasó de 3.5 en 1 de sus últimos 7 juegos; promedio 2.7.
+2026-12-24,NBA,Props,"Sacramento Kings vs Dallas Mavericks: Zaccharie Risacher, menos de 4.5 rebotes",2.15,5.85,0.75,Pendiente,betmgm,,algoritmo valor,Pasó de 4.5 en 2 de sus últimos 10 juegos; promedio 3.0.
+2026-12-24,NBA,Props,"Orlando Magic vs Charlotte Hornets: Kevin Porter Jr., menos de 3.5 asistencias",1.71,5.56,0.75,Pendiente,betrivers,,algoritmo valor,Pasó de 3.5 en 1 de sus últimos 9 juegos; promedio 2.2.
+2026-12-24,NBA,Props,"Boston Celtics vs Portland Trail Blazers: Neemias Queta, menos de 6.5 rebotes",2.25,5.46,0.75,Pendiente,bovada,,algoritmo valor,Pasó de 6.5 en 2 de sus últimos 8 juegos; promedio 6.1.
+2026-12-24,NBA,Props,"Brooklyn Nets vs San Antonio Spurs: Danny Wolf, más de 5.5 rebotes",2.09,5.32,0.75,Pendiente,pinnacle,,algoritmo valor,Pasó de 5.5 en 7 de sus últimos 10 juegos; promedio 7.2.
+2026-12-24,NBA,Props,"Phoenix Suns vs Indiana Pacers: Aaron Nesmith, más de 2.5 asistencias",2.33,5.26,0.5,Pendiente,betrivers,,algoritmo valor,Pasó de 2.5 en 6 de sus últimos 10 juegos; promedio 2.9.
+2026-12-24,NBA,Props,"Philadelphia 76ers vs Houston Rockets: Kevin Durant, menos de 4.5 rebotes",2.2,5.19,0.75,Pendiente,bovada,,algoritmo valor,Pasó de 4.5 en 2 de sus últimos 10 juegos; promedio 3.1.
+2026-12-24,NBA,Props,"New York Knicks vs Utah Jazz: Ace Bailey, más de 12.5 puntos",1.73,5.01,0.75,Pendiente,betrivers,,algoritmo valor,Pasó de 12.5 en 9 de sus últimos 10 juegos; promedio 17.5.
