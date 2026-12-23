@@ -214,7 +214,7 @@ def test_clave_nueva_se_comprueba_gratis_antes_de_la_hora(mundo):
 
 def _juegos(mins, otro=30, faltan=0):
     n = len(mins)
-    return {"A": [{"juan": {"_eq": "A", "_min": m, "_uso": m / 24}, **({"astro": {"_eq": "A", "_min": otro, "_uso": otro / 24}} if i >= faltan else {})} for i, m in enumerate(mins)]}
+    return {"A": [{"juan": {"_eq": "A", "_min": m, "_uso": m / props.USO["nba"]["MIN"]}, **({"astro": {"_eq": "A", "_min": otro, "_uso": otro / props.USO["nba"]["MIN"]}} if i >= faltan else {})} for i, m in enumerate(mins)]}
 
 
 def test_riesgo_por_baja_nueva_solo_afecta_el_menos_de():
@@ -268,3 +268,8 @@ def test_clv_usa_el_cierre_que_guarda_espn(mundo):
     mp.setattr(fuentes, "proximos", lambda l, a, dias=2: [{**ev, "estado": "post", "fin": True, "gl": 110, "gv": 101, "dk": None}] if l == "nba" else [])
     p = next(p for p in motor.corrida(AH + timedelta(hours=12), sin_red_odds=True) if p["mercado"] == "ml")
     assert p["clv"] > .25
+
+
+def test_riesgo_por_estrella_con_minutos_limitados():
+    """Caso real 23-dic-2026: Haliburton jugó 4 de 10 con ~20 minutos y estaba fuera; Nembhard anota el doble sin él."""
+    assert ("juan", "under") in props.riesgos("nba", _juegos([30] * 10, otro=20.5, faltan=6), {"A": {"astro": ("Astro", "Out")}})

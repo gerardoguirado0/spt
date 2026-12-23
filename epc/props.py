@@ -15,7 +15,7 @@ CONTEO = {"player_rebounds", "player_assists", "pitcher_strikeouts", "batter_hit
 
 
 # uso que hace a un jugador importante para sus compañeros (1.0 = pieza clave)
-USO = {"nba": {"MIN": 24}, "nfl": {"C/ATT": 15, "CAR": 8, "TGTS": 5}}
+USO = {"nba": {"MIN": 18}, "nfl": {"C/ATT": 15, "CAR": 8, "TGTS": 5}}
 FUERA = ("out", "doubtful", "injured reserve", "suspen", "physically unable", "day il", "day-il")
 
 
