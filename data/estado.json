@@ -266,10 +266,11 @@
  },
  "creditos": {
   "dia": "2026-12-23",
-  "gastados_hoy": 0
+  "gastados_hoy": 0,
+  "quedan": 494
  },
  "consultas": {},
  "dia_consultas": "2026-12-23",
- "actualizado": "2026-12-23T04:53Z",
+ "actualizado": "2026-12-23T04:54Z",
  "avisos": []
 }
