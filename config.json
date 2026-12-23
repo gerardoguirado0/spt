@@ -1,0 +1,21 @@
+{
+ "momio_minimo_decimal": 1.5,
+ "ev_minimo": 0.03,
+ "ev_minimo_props": 0.05,
+ "ev_maximo_creible": 0.15,
+ "kelly": 0.25,
+ "tope_u": 1.5,
+ "tope_props_u": 0.75,
+ "tope_partido_u": 2.0,
+ "tope_dia_u": 8.0,
+ "analisis_ev_minimo": -0.03,
+ "analisis_tope_u": 0.5,
+ "analisis_max_dia": 3,
+ "hora_consulta_utc": 15,
+ "horas_adelante": 30,
+ "torneos_tenis_max": 2,
+ "mercados_tenis": "h2h",
+ "casas": ["pinnacle", "betonlineag", "lowvig", "draftkings", "fanduel", "betmgm", "williamhill_us", "betrivers", "bovada", "mybookieag"],
+ "peso_casa": {"pinnacle": 3, "betonlineag": 2, "lowvig": 2},
+ "orden": ["nfl", "nba", "mlb", "mex.1", "eng.1", "esp.1", "ita.1", "ger.1", "fra.1"]
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Algoritmo EPC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;1,800&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--f:#0d0814;--c:#171022;--b:#33234d;--t:#f3eefb;--g:#a89fc0;--v:#c6ff3d;--r:#ff7a93;--o:#e8c15a;--m:#c9a8ff}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:16px/1.5 Inter,system-ui,sans-serif}
+main,header>div{max-width:1080px;margin:auto;padding:0 20px}
+header{background:linear-gradient(100deg,#4a1899,#7b2ff7);padding:28px 0}
+h1,h2,.cifra{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0}h1{font-style:italic;font-weight:800;font-size:44px;line-height:1}
+header p{margin:8px 0 0;max-width:62ch}h2{font-size:28px;margin:40px 0 12px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;border-bottom:1px solid var(--b);padding:24px 0}
+.kp span{display:block;color:var(--g);font-size:14px}.cifra{font-size:38px;line-height:1.1;font-weight:600}
+.av{background:#2b2210;border-radius:10px;padding:12px 16px;margin-top:20px;color:var(--o)}.av p{margin:4px 0}
+.pk{background:var(--c);border-radius:12px;padding:16px 18px;margin-bottom:12px;display:grid;grid-template-columns:1fr auto;gap:4px 20px}
+.pk h3{margin:0;font-size:18px}.pk .d{color:var(--g);font-size:14px}.pk .n{text-align:right;font-variant-numeric:tabular-nums}.pk b.q{font:600 28px "Barlow Condensed",sans-serif}
+.pk ul{grid-column:1/-1;margin:8px 0 0;padding-left:18px;color:var(--g);font-size:14px}
+.et{font-size:13px;border-radius:6px;padding:1px 8px;background:#2a3a0a;color:var(--v)}.et.a{background:#382c10;color:var(--o)}
+.x{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th{color:var(--g);font-weight:400;font-size:13px}th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--b);white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal;min-width:150px}
+.p{color:var(--v)}.ne{color:var(--r)}.h{color:var(--g)}footer{color:var(--g);font-size:14px;padding:40px 0}a{color:var(--m)}
+@media(max-width:560px){.pk{grid-template-columns:1fr}.pk .n{text-align:left}}
+</style></head><body>
+<header><div><h1>Algoritmo EPC</h1><p id="est">Cargando…</p></div></header>
+<main id="m"></main>
+<script>
+const e=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pc=(x,d=1)=>x==null?"—":(x>0?"+":x<0?"−":"")+Math.abs(x*100).toFixed(d)+"%";
+const un=x=>(x>0?"+":x<0?"−":"")+Math.abs(x||0).toFixed(2)+"u",cl=x=>x>0?"p":x<0?"ne":"";
+const us=x=>(x>0?"+":"−")+Math.abs(x);
+const fe=s=>new Date(s).toLocaleString("es-MX",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+const tabla=(h,f)=>`<div class="x"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${f.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const col=(x,t)=>`<span class="${cl(x)}">${t}</span>`;
+fetch("datos.json?"+Date.now()).then(r=>r.json()).then(d=>{
+ document.getElementById("est").textContent=(d.validado?"Validado: ":"En papel, sin dinero real. ")+d.motivo+". Actualizado: "+fe(d.actualizado);
+ const v=d.valor,k=(t,c,s,x)=>`<div><span>${t}</span><div class="cifra ${cl(x)}">${c}</div><span>${s}</span></div>`;
+ let h=`<section class="kp">${k("Yield",pc(v.yield),v.error?`margen de error ±${(v.error*100).toFixed(0)}%`:"meta: 10%",v.yield)}${k("Unidades",un(v.u),`${v.apostado}u apostadas`,v.u)}${k("Récord",`${v.g}-${v.p}-${v.e}`,"ganadas, perdidas, push")}${k("CLV medio",pc(v.clv),`${v.n_clv} con cuota de cierre`,v.clv)}${k("Créditos",d.creditos.quedan??"—","Odds API, este mes")}</section>`;
+ if(d.avisos.length)h+=`<div class="av">${d.avisos.map(a=>`<p>${e(a)}</p>`).join("")}</div>`;
+ h+="<h2>Picks pendientes</h2>";
+ h+=d.pendientes.length?d.pendientes.map(p=>`<article class="pk"><div><h3>${e(p.pick)}</h3><div class="d">${e(p.l)} vs ${e(p.v)} · ${e(p.liga_n)} · ${e(p.mercado_n)} · ${fe(p.ini)}</div><span class="et ${p.tipo=="valor"?"":"a"}">${p.pausado?"Mercado en pausa: no jugar":p.tipo=="valor"?"Valor":"Análisis, sin valor demostrado"}</span></div>
+ <div class="n"><b class="q">${us(p.us)}</b> <span class="h">${e(p.casa)}</span><div>${p.stake}u · EV ${pc(p.ev_aj)} · prob. ${(p.p_aj*100).toFixed(1)}%</div><div class="h">Juega solo si pagan ${us(p.us_min)} o mejor</div></div><ul>${(p.lectura||[]).map(x=>`<li>${e(x)}</li>`).join("")}</ul></article>`).join(""):`<p class="h">No hay picks con valor en este momento. Es un resultado válido: sin ventaja no se juega.</p>`;
+ const res=t=>tabla(["","Picks","Récord","Yield","Unidades","CLV"],t.map(r=>[e(r.k),r.n,`${r.g}-${r.p}-${r.e}`,col(r.yield,pc(r.yield)),col(r.u,un(r.u)),col(r.clv,pc(r.clv))]));
+ if(v.n)h+=`<h2>Por deporte</h2>${res(d.por_dep)}<h2>Por mercado</h2>${res(d.por_mercado)}`;
+ if(v.n||d.analisis.n)h+=`<h2>¿Sirven los picks de análisis?</h2>${res([{k:"Picks de valor",...v},{k:"Picks de análisis",...d.analisis}])}`;
+ h+=`<h2>Lo que ha aprendido</h2><p class="h">Cuánto pesa el modelo propio frente al mercado. Sube solo si acierta donde el mercado falla.</p>${tabla(["","Ganador y hándicap","Total","Partidos"],d.pesos.map(w=>[e(w.k),`${(w.margen.w*100).toFixed(0)}% <span class="h">±${(w.margen.de*100).toFixed(0)}</span>`,["Tenis","Props"].includes(w.k)?"—":`${(w.total.w*100).toFixed(0)}% <span class="h">±${(w.total.de*100).toFixed(0)}</span>`,w.margen.n]))}`;
+ if(d.segmentos.length)h+=`<h2>Confianza por mercado</h2>${tabla(["","Picks","Confianza en su EV","Stake","Motivo"],d.segmentos.map(s=>[e(s.k),s.n,(s.confianza*100).toFixed(0)+"%",s.pausa?"En pausa":s.factor<1?"Medio":"Normal",e(s.motivo)||"—"]))}`;
+ if(d.cerrados.length)h+=`<h2>Últimos resultados</h2>${tabla(["Pick","Fecha","Momio","Marcador","Resultado","CLV"],d.cerrados.map(p=>[`${e(p.pick)}<br><span class="h">${e(p.l)} vs ${e(p.v)}</span>`,fe(p.ini).split(",").slice(0,2).join(","),us(p.us),p.marcador||"—",col(p.unidades,p.estado=="anulada"?"Anulada":un(p.unidades)),col(p.clv,pc(p.clv))]))}`;
+ document.getElementById("m").innerHTML=h+`<footer>+18. Información y entretenimiento, sin garantía de ganancia. Un mejor precio en una casa puede no estar en la tuya: respeta la cuota mínima. <a href="picks.csv">Descargar picks (CSV)</a></footer>`;
+}).catch(()=>{document.getElementById("est").textContent="No se pudieron cargar los datos. Vuelve a intentarlo en unos minutos."});
+</script></body></html>

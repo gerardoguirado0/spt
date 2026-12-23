@@ -1,0 +1,30 @@
+# Algoritmo EPC: diseño y plan
+
+**Para qué:** un solo algoritmo para fútbol, tenis, NFL, NBA y MLB que busca precio con valor, liquida sus picks y aprende de ellos.
+
+## Reglas
+- Mercados: ML, spread, totales y props. Momio de -200 (1.50) o mejor.
+- Pick de valor: EV ajustado de 3% o más (props, 5%). ¼ Kelly, tope 1.5u (props 0.75u), 2u por partido.
+- Pick de análisis: EV de -3% a +3%, argumento deportivo escrito, máximo 0.5u y 3 al día. Se mide aparte.
+- EV de más de 15%: se descarta; casi siempre es una cuota vieja o mal emparejada.
+- Prueba de calibración: con peso 0 al modelo, la probabilidad EPC es exactamente la del mercado.
+- Todo corre en papel hasta tener 100 picks de valor con CLV y una media positiva significativa.
+- Meta de yield: 10%. Es una meta, no una garantía.
+
+## Enfoques considerados
+1. Solo comparar casas: robusto, pero no aprende de deporte.
+2. Solo modelo propio: el mercado suele ser mejor; genera valor falso.
+3. **Elegido:** mercado sin margen como ancla y modelo propio con un peso que se aprende.
+
+## Aprendizaje
+1. *Peso del modelo* por deporte (margen y total): regresión con prior sobre TODOS los partidos vistos, no solo los apostados.
+2. *Confianza* por segmento (deporte × mercado): CLV obtenido contra EV prometido; encoge el EV.
+3. *Stake*: medio stake con CLV negativo (n≥25); pausa con CLV claramente negativo (n≥50). Un segmento pausado sigue en papel con stake 0 y puede volver.
+Nunca se sube stake por racha.
+
+## Piezas
+`mat.py` cuotas y distribuciones · `modelos.py` ratings · `fuentes.py` ESPN, MLB, nflverse · `oddsapi.py` cuotas y presupuesto · `mercado.py` precio justo y candidatos · `props.py` · `aprende.py` liquidación y ajuste · `motor.py` corrida · `panel.py` tablero y CSV · `prueba.py` prueba histórica
+
+## Límites conocidos
+- Plan gratis: 500 créditos al mes, unos 16 al día. Una consulta por liga al día y props de un partido al día como máximo.
+- El CLV se mide contra DraftKings (ESPN, gratis). Tenis y props no tienen cierre: ahí se aprende solo del resultado, más lento.

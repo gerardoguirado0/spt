@@ -1,0 +1,201 @@
+import json
+import random
+import urllib.error
+from datetime import datetime, timedelta, timezone
+import pytest
+from epc import aprende, fuentes, mat, mercado, motor, oddsapi, panel, props
+
+CFG = json.loads((fuentes.RAIZ / "config.json").read_text())
+AH = datetime(2026, 12, 23, 16, tzinfo=timezone.utc)
+CASAS = ["pinnacle", "betonlineag", "draftkings", "fanduel"]
+
+
+def libros(ml=(1.9, 1.95), sp=(-1.5, 1.91, 1.91), to=(220.5, 1.91, 1.91)):
+    return {c: {"ml": [ml[0], None, ml[1]], "spread": {sp[0]: [sp[1], sp[2]]}, "total": {to[0]: [to[1], to[2]]}} for c in CASAS}
+
+
+@pytest.mark.parametrize("dep", ["nba", "nfl"])
+def test_calibracion_peso_cero_es_el_mercado(dep):
+    lb = libros(to=(220.5 if dep == "nba" else 44.5, 1.91, 1.91))
+    cs, _ = mercado.candidatos(dep, lb, (15, 200 if dep == "nba" else 60), {"margen": 0, "total": 0}, CFG["peso_casa"])
+    assert len(cs) == 6 and all(c["p"] == c["p_mercado"] for c in cs)
+    assert all(c["ev"] < 0 for c in cs)  # mercado parejo: no inventa valor
+
+
+def test_modelo_mueve_todos_los_mercados_hacia_el_mismo_lado():
+    cs, _ = mercado.candidatos("nba", libros(), (12, 220), {"margen": .2, "total": 0}, CFG["peso_casa"])
+    d = {(c["mercado"], c["lado"]): c["p"] - c["p_mercado"] for c in cs}
+    assert d["ml", "local"] > 0 and d["spread", "local"] > 0 and d["ml", "visita"] < 0 and d["total", "over"] == 0
+
+
+def test_precio_fuera_de_mercado_da_valor_y_excluye_su_propia_casa():
+    lb = libros()
+    lb["fanduel"]["ml"] = [2.10, None, 1.75]
+    c = max(mercado.candidatos("nba", lb, None, {"margen": .1, "total": .1}, CFG["peso_casa"])[0], key=lambda c: c["ev"])
+    assert (c["casa"], c["lado"], c["mercado"]) == ("fanduel", "local", "ml") and .03 < c["ev"] < .15
+
+
+def P(**k):
+    return {"dep": "nba", "mercado": "ml", "lado": "local", "linea": 0.0, "cuota": 2.0, "tipo": "valor", "stake": 1.0, "ev": .04, **k}
+
+
+@pytest.mark.parametrize("k,gl,gv,u", [({}, 2, 1, 1), ({}, 1, 2, -1), ({"dep": "nfl"}, 20, 20, 0), ({"dep": "futbol"}, 1, 1, -1), ({"dep": "futbol", "lado": "empate", "cuota": 3.4}, 1, 1, 2.4),
+    ({"mercado": "spread", "linea": -3.0}, 23, 20, 0), ({"mercado": "spread", "lado": "visita", "linea": 3.5}, 23, 20, 1), ({"mercado": "spread", "linea": -.75}, 1, 0, .5),
+    ({"mercado": "total", "lado": "over", "linea": 2.5}, 2, 1, 1), ({"mercado": "total", "lado": "under", "linea": 2.25}, 1, 1, .5), ({"mercado": "total", "lado": "over", "linea": 2.25}, 1, 1, -.5), ({"mercado": "total", "lado": "under", "linea": 3.0}, 2, 1, 0)])
+def test_liquida(k, gl, gv, u):
+    assert aprende.liquida(P(**k), gl, gv)[0] == pytest.approx(u)
+
+
+def test_prop_de_jugador_que_no_jugo_se_anula():
+    p = P(mercado="props", prop="player_points", jugador="Nikola Jokić", linea=27.5, lado="over")
+    assert aprende.liquida_prop(p, {"nikola jokic": {"player_points": 30.0}})[1] == "ganada"
+    assert aprende.liquida_prop(p, {})[1] == "anulada"
+
+
+@pytest.mark.parametrize("verdad", [0.0, 0.3])
+def test_aprende_el_peso_verdadero_del_modelo(verdad):
+    g, libro = random.Random(4), []
+    for i in range(4000):
+        k = g.gauss(0, 6); m = k + g.gauss(0, 5)
+        libro.append({"id": i, "dep": "nba", "mm": m, "km": k, "mt": 220, "kt": 221, "rm": k + verdad * (m - k) + g.gauss(0, 13), "rt": 221})
+    assert aprende.pesos(libro, [])["nba"]["margen"]["w"] == pytest.approx(verdad, abs=.09)
+
+
+def test_segmento_malo_se_pausa_y_uno_bueno_no_sube_stake():
+    malos = [P(estado="perdida", clv=-.03 + .001 * (i % 5), por_u=-1) for i in range(60)]
+    buenos = [P(dep="nfl", estado="ganada", clv=.06, por_u=1) for _ in range(60)]
+    s = aprende.segmentos(malos + buenos)
+    assert s["nba|ml"]["pausa"] and s["nba|ml"]["factor"] == 0 and s["nba|ml"]["confianza"] < .5
+    assert s["nfl|ml"]["factor"] == 1 and s["nfl|ml"]["confianza"] == 1
+
+
+def test_clv_si_la_linea_se_movio_a_favor():
+    dk = {"ml": [-160, None, 140], "spread": [-3.5, -110, -110], "total": [220.5, -110, -110]}
+    q, acc = mercado.prob_cierre("nba", dk, "spread", "local", -1.5)
+    assert q > .54 and mat.ev(q, 1.91, acc) > .03
+    assert mercado.prob_cierre("nba", dk, "spread", "visita", 3.5)[0] == pytest.approx(.5)
+
+
+def test_props_poisson_y_normal():
+    assert props.prob_over("player_rebounds", [8] * 10, 7.5) == pytest.approx(.547, abs=.01)
+    assert props.prob_over("player_points", [25, 20, 30, 25, 25], 24.5) > .5
+    assert props.prob_over("player_points", [25] * 4, 24.5) is None
+
+
+class Resp:
+    def __init__(self, j, quedan, costo):
+        self.b, self.headers = json.dumps(j).encode(), {"x-requests-remaining": str(quedan), "x-requests-last": str(costo)}
+    def read(self): return self.b
+    def __enter__(self): return self
+    def __exit__(self, *a): pass
+
+
+def test_presupuesto_reparte_los_500_creditos(monkeypatch):
+    monkeypatch.setattr(oddsapi.urllib.request, "urlopen", lambda u, timeout: Resp([], 500, 0))
+    c = oddsapi.Cliente({}, datetime(2027, 1, 1, 16, tzinfo=timezone.utc), "k")
+    c.abre()
+    assert 16 <= c.cupo <= 22 and c.alcanza(9)
+    c.e["gastados_hoy"] = 21
+    assert not c.alcanza(3)
+
+
+def test_la_clave_nunca_sale_en_un_error(monkeypatch):
+    def falla(u, timeout): raise urllib.error.HTTPError(u, 401, "x", {}, None)
+    monkeypatch.setattr(oddsapi.urllib.request, "urlopen", falla)
+    with pytest.raises(oddsapi.ErrorOdds) as e:
+        oddsapi.Cliente({}, AH, "SECRETA").pide("sports")
+    assert "SECRETA" not in str(e.value) and e.value.__cause__ is None
+
+
+# ---------- corrida completa con red simulada ----------
+@pytest.fixture
+def mundo(tmp_path, monkeypatch):
+    monkeypatch.setattr(fuentes, "DATOS", tmp_path / "data")
+    for m in (motor, panel):
+        monkeypatch.setattr(m, "RAIZ", tmp_path)
+    (tmp_path / "config.json").write_text(json.dumps(CFG))
+    eqs = ["Alfa Uno", "Beta Dos", "Gama Tres", "Delta Cuatro"]
+    g = random.Random(1)
+    h = [{"id": f"h{i}", "f": (AH - timedelta(days=60 - i)).strftime("%Y-%m-%dT%H:%MZ"), "l": eqs[i % 4], "v": eqs[(i + 1) % 4], "gl": 112 + g.randint(-9, 9), "gv": 110 + g.randint(-9, 9)} for i in range(58)]
+    monkeypatch.setattr(fuentes, "historia", lambda l: h if l == "nba" else [])
+    monkeypatch.setattr(props, "historia", lambda l: h)
+    monkeypatch.setattr(fuentes, "actualiza_historia", lambda l, a: None)
+    ini = (AH + timedelta(hours=8)).strftime("%Y-%m-%dT%H:%MZ")
+    dk = {"ml": [-120, None, 100], "spread": [-1.5, -110, -110], "total": [220.5, -110, -110]}
+    ev = {"id": "e1", "liga": "nba", "ini": ini, "l": eqs[0], "v": eqs[1], "estado": "pre", "status": "S", "fin": False, "nulo": False, "tipo": 2, "gl": 0, "gv": 0, "dk": dk}
+    monkeypatch.setattr(fuentes, "proximos", lambda l, a, dias=2: [dict(ev)] if l == "nba" else [])
+    monkeypatch.setattr(props, "caja", lambda l, i: {"juan perez": {"player_points": 30.0, "player_rebounds": 9.0}})
+    llam = []
+
+    def red(url, timeout):
+        assert "apiKey=k" in url
+        ruta = url.split("/v4/")[1].split("?")[0]
+        llam.append(ruta)
+        cab = {"commence_time": ini.replace("Z", ":00Z"), "home_team": eqs[0], "away_team": eqs[1], "id": "oa1"}
+        if ruta == "sports":
+            return Resp([{"key": "basketball_nba", "active": True}], 480, 0)
+        if ruta.endswith("/events"):
+            return Resp([cab], 477, 0)
+        def casa(c, x, y, pp):
+            if "/events/" in ruta:
+                return {"key": c, "markets": [{"key": "player_points", "outcomes": [{"name": "Over", "description": "Juan Pérez", "price": pp, "point": 24.5}, {"name": "Under", "description": "Juan Pérez", "price": 1.87, "point": 24.5}]}]}
+            return {"key": c, "markets": [{"key": "h2h", "outcomes": [{"name": eqs[0], "price": x}, {"name": eqs[1], "price": y}]}]}
+        bk = [casa(c, 1.83, 2.0, 1.87) for c in CASAS[:3]] + [casa("fanduel", 2.02, 1.8, 2.1)]
+        return Resp({**cab, "bookmakers": bk} if "/events/" in ruta else [{**cab, "bookmakers": bk}], 477, 3)
+    monkeypatch.setattr(oddsapi.urllib.request, "urlopen", red)
+    return monkeypatch, ev, llam, tmp_path
+
+
+def cli(est=None):
+    return oddsapi.Cliente({}, AH, "k")
+
+
+def test_ciclo_completo(mundo):
+    mp, ev, llam, tmp = mundo
+    mp.setenv("ODDS_API_KEY", "k")
+    ps = motor.corrida(AH)
+    val = {p["mercado"]: p for p in ps}
+    assert set(val) == {"ml", "props"}
+    p = val["ml"]
+    assert p["casa"] == "fanduel" and p["ev"] >= .03 and .1 <= p["stake"] <= 1.5 and p["cuota_min"] < p["cuota"] and p["lectura"]
+    assert val["props"]["stake"] <= .75 and sum(x["stake"] for x in ps) <= 2.0
+    n = len(llam)
+    assert len(motor.corrida(AH + timedelta(hours=1))) == 2 and len(llam) == n  # repetir no duplica ni gasta
+    # termina el partido; el cierre se movió a favor
+    fin = {**ev, "estado": "post", "fin": True, "gl": 110, "gv": 101, "dk": None}
+    mp.setattr(fuentes, "proximos", lambda l, a, dias=2: [{**ev, "dk": {**ev["dk"], "ml": [-150, None, 130]}}] if l == "nba" else [])
+    motor.corrida(AH + timedelta(hours=7), sin_red_odds=True)
+    mp.setattr(fuentes, "proximos", lambda l, a, dias=2: [fin] if l == "nba" else [])
+    ps = {p["mercado"]: p for p in motor.corrida(AH + timedelta(hours=12), sin_red_odds=True)}
+    assert ps["ml"]["estado"] == ps["props"]["estado"] == "ganada" and ps["ml"]["clv"] > .1
+    assert ps["ml"]["unidades"] == pytest.approx(ps["ml"]["stake"] * 1.02, abs=.01)
+    libro = json.loads((tmp / "data/partidos.json").read_text())
+    assert libro[0]["rm"] == 9
+    d = json.loads((tmp / "docs/datos.json").read_text())
+    assert d["valor"]["n"] == 2 and not d["validado"]
+    assert "SECRETA" not in (tmp / "docs/datos.json").read_text() and "apiKey" not in (tmp / "data/estado.json").read_text()
+
+
+def test_sin_clave_avisa_y_sigue(mundo):
+    mp, *_ , tmp = mundo
+    mp.delenv("ODDS_API_KEY", raising=False)
+    assert motor.corrida(AH) == []
+    assert "clave" in json.loads((tmp / "data/estado.json").read_text())["avisos"][0]
+
+
+def test_analisis_exige_argumento_y_limites():
+    c = {"id": "x", "partido": "e", "liga": "nba", "dep": "nba", "ini": "2026-12-24T00:00Z", "l": "A", "v": "B", "pick": "A gana", "mercado": "ml", "lado": "local", "linea": 0.0, "casa": "pinnacle", "cuota": 1.9, "p_mercado": .52, "p": .52, "ev": -.012, "accion": 1.0, "casas": 4}
+    arg = ["El rival juega su segundo partido en dos noches", "Su base titular está fuera por lesión"]
+    ok, _ = motor.toma_analisis([{"id": "x", "argumento": arg, "stake": 3}], [c], [], CFG, {}, AH)
+    assert ok[0]["stake"] == .5 and ok[0]["tipo"] == "analisis" and ok[0]["cuota_min"] <= 1.9
+    assert not motor.toma_analisis([{"id": "x", "argumento": ["corto"]}], [c], [], CFG, {}, AH)[0]
+    assert not motor.toma_analisis([{"id": "x", "argumento": arg}], [{**c, "ev": -.08}], [], CFG, {}, AH)[0]
+    assert not motor.toma_analisis([{"id": "x", "argumento": arg}], [{**c, "cuota": 1.4}], [], CFG, {}, AH)[0]
+
+
+def test_empareja_no_confunde_equipos():
+    t = "2026-12-26T15:00Z"
+    ps = [{"id": i, "liga": "eng.1", "ini": t, "l": l, "v": v} for i, l, v in ((1, "Manchester City", "Arsenal"), (2, "Manchester United", "Chelsea"))]
+    e, _ = oddsapi.empareja({"commence_time": "2026-12-26T15:00:00Z", "home_team": "Manchester United", "away_team": "Chelsea"}, ps)
+    assert e["id"] == 2
+    assert oddsapi.empareja({"commence_time": "2026-12-26T15:00:00Z", "home_team": "Everton", "away_team": "Fulham"}, ps)[0] is None
