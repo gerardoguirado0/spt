@@ -70,7 +70,7 @@ def arma_pick(c, e, dep, cfg, seg, ahora, tipo="valor"):
 
 def pasa_filtro(c, cfg, confianza=1.0):
     um = cfg["ev_minimo_props"] if c["mercado"] == "props" else cfg["ev_minimo"]
-    return c["cuota"] >= cfg["momio_minimo_decimal"] and c["ev"] * confianza >= um and c["ev"] <= cfg["ev_maximo_creible"]
+    return not c.get("riesgo") and c["cuota"] >= cfg["momio_minimo_decimal"] and c["ev"] * confianza >= um and c["ev"] <= cfg["ev_maximo_creible"]
 
 
 def elige(cands, picks, cfg, seg, ahora):
@@ -78,6 +78,7 @@ def elige(cands, picks, cfg, seg, ahora):
     ya = {p["id"] for p in picks}
     hoy = ahora.strftime("%Y-%m-%d")
     dia = sum(p["stake"] for p in picks if p["creado"][:10] == hoy and p["tipo"] == "valor")
+    n_props = sum(p["creado"][:10] == hoy and p["tipo"] == "valor" and p["mercado"] == "props" for p in picks)
     por = {}
     for p in picks:
         por[p["partido"]] = por.get(p["partido"], 0) + p["stake"]
@@ -88,7 +89,7 @@ def elige(cands, picks, cfg, seg, ahora):
         if not pasa_filtro(c, cfg, s.get("confianza", 1.0)):
             continue
         p = arma_pick(c, e, dep, cfg, seg, ahora)
-        if p["id"] in ya:
+        if p["id"] in ya or (c["mercado"] == "props" and n_props >= cfg["props_max_dia"]):
             continue
         if not p["pausado"]:
             u = min(p["stake"], cfg["tope_partido_u"] - por.get(e["id"], 0), cfg["tope_dia_u"] - dia)
@@ -98,6 +99,7 @@ def elige(cands, picks, cfg, seg, ahora):
             por[e["id"]] = por.get(e["id"], 0) + u
             dia += u
         p["lectura"] = lec
+        n_props += c["mercado"] == "props"
         ya.add(p["id"])
         nuevos.append(p)
     return nuevos
@@ -165,8 +167,14 @@ def cierra(picks, eventos, cierres, ahora, avisos):
         else:
             r, st = aprende.liquida(p, gl, gv)
         p.update(estado=st, por_u=round(r, 4), unidades=round(r * p["stake"], 3), marcador=f"{e['gl']}-{e['gv']}")
-        dk = cierres.get(p["partido"])
-        if dk and p["mercado"] != "props" and p["dep"] != "tenis":
+        dk = None
+        if p["mercado"] != "props" and p["dep"] != "tenis":
+            try:  # la de ESPN tras el partido es el cierre real; la vista antes queda de respaldo
+                dk = fuentes.cierre(p["liga"], p["partido"])
+            except RuntimeError:
+                pass
+            dk = dk or cierres.get(p["partido"])
+        if dk:
             q = mercado.prob_cierre(p["dep"], dk, p["mercado"], p["lado"], p["linea"])
             if q:
                 p["clv"] = round(mat.ev(q[0], p["cuota"], q[1]), 4)
@@ -304,7 +312,8 @@ def corrida(ahora=None, cliente=None, sin_red_odds=False):
                     lb = libros_props(cli.props(k, ev["id"], PROPS[dep], cfg["casas"]))
                     pedidos[f"props|{e['id']}"] = len(lb)
                     if lb:
-                        for c in props.candidatos(lb, props.recientes(e, ahora), dep, W["props"]["margen"]["w"], cfg["peso_casa"]):
+                        rec, ries = props.recientes(e, ahora)
+                        for c in props.candidatos(lb, rec, dep, W["props"]["margen"]["w"], cfg["peso_casa"], ries):
                             lec = lectura(modelos[l], dep, e, c)
                             cands.append((c, e, dep, lec))
                             nuevo_tablero.append(_fila_tablero(c, e, dep, lec))

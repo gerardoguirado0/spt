@@ -119,6 +119,8 @@ def mundo(tmp_path, monkeypatch):
     h = [{"id": f"h{i}", "f": (AH - timedelta(days=60 - i)).strftime("%Y-%m-%dT%H:%MZ"), "l": eqs[i % 4], "v": eqs[(i + 1) % 4], "gl": 112 + g.randint(-9, 9), "gv": 110 + g.randint(-9, 9)} for i in range(58)]
     monkeypatch.setattr(fuentes, "historia", lambda l: h if l == "nba" else [])
     monkeypatch.setattr(props, "historia", lambda l: h)
+    monkeypatch.setattr(props, "lesiones", lambda l, i: {})
+    monkeypatch.setattr(fuentes, "cierre", lambda l, i: None)
     monkeypatch.setattr(fuentes, "actualiza_historia", lambda l, a: None)
     ini = (AH + timedelta(hours=8)).strftime("%Y-%m-%dT%H:%MZ")
     dk = {"ml": [-120, None, 100], "spread": [-1.5, -110, -110], "total": [220.5, -110, -110]}
@@ -208,3 +210,61 @@ def test_clave_nueva_se_comprueba_gratis_antes_de_la_hora(mundo):
         motor.corrida(AH.replace(hour=h))
     assert llam == ["sports"]
     assert json.loads((tmp / "data/estado.json").read_text())["creditos"]["quedan"] == 480
+
+
+def _juegos(mins, otro=30, faltan=0):
+    n = len(mins)
+    return {"A": [{"juan": {"_eq": "A", "_min": m, "_uso": m / 24}, **({"astro": {"_eq": "A", "_min": otro, "_uso": otro / 24}} if i >= faltan else {})} for i, m in enumerate(mins)]}
+
+
+def test_riesgo_por_baja_nueva_solo_afecta_el_menos_de():
+    les = {"A": {"astro": ("Astro", "Out")}}
+    r = props.riesgos("nba", _juegos([30] * 10), les)
+    assert ("juan", "under") in r and ("juan", "over") not in r
+    assert ("juan", "under") not in props.riesgos("nba", _juegos([30] * 10, faltan=8), les)  # ya faltaba: el promedio lo incluye
+    assert ("juan", "under") not in props.riesgos("nba", _juegos([30] * 10, otro=10), les)  # suplente
+    assert ("juan", "under") not in props.riesgos("nba", _juegos([30] * 10), {"A": {"astro": ("Astro", "Day-To-Day")}})
+
+
+def test_riesgo_por_minutos_y_por_estar_lesionado():
+    sube, baja = props.riesgos("nba", _juegos([18, 20, 18, 25, 27, 32, 31]), {}), props.riesgos("nba", _juegos([32, 31, 33, 32, 20, 21, 19]), {})
+    assert ("juan", "under") in sube and ("juan", "over") not in sube
+    assert ("juan", "over") in baja and ("juan", "under") not in baja
+    r = props.riesgos("nba", _juegos([30] * 10), {"A": {"juan": ("Juan", "Day-To-Day")}})
+    assert ("juan", "over") in r and ("juan", "under") in r
+
+
+def test_lee_caja_nfl_uso():
+    j = {"boxscore": {"players": [{"team": {"displayName": "A"}, "statistics": [{"name": "passing", "labels": ["C/ATT", "YDS"], "athletes": [{"athlete": {"displayName": "Q"}, "stats": ["23/30", "255"]}]}]}]}}
+    d = props.lee_caja(j, "nfl")["q"]
+    assert d["_uso"] == 2 and d["_eq"] == "A" and d["player_pass_yds"] == 255
+
+
+@pytest.mark.parametrize("les", ["lesionado", "sin reporte"])
+def test_prop_con_riesgo_no_se_juega(mundo, les):
+    mp, *_, tmp = mundo
+    mp.setenv("ODDS_API_KEY", "k")
+
+    def rep(l, i):
+        if les == "sin reporte":
+            raise RuntimeError("caído")
+        return {"Alfa Uno": {"juan perez": ("Juan Pérez", "Day-To-Day")}}
+    mp.setattr(props, "lesiones", rep)
+    assert {p["mercado"] for p in motor.corrida(AH)} == {"ml"}
+
+
+def test_tope_de_props_por_dia():
+    c = [({"mercado": "props", "prop": "player_points", "jugador": f"J{i}", "lado": "over", "linea": 9.5, "casa": "x", "cuota": 2.0, "p": .54, "p_mercado": .53, "ev": .08, "accion": 1.0, "casas": 4},
+          {"id": f"e{i}", "liga": "nba", "ini": "2026-12-24T00:00Z", "l": "A", "v": "B"}, "nba", []) for i in range(9)]
+    ps = motor.elige(c, [], CFG, {}, AH)
+    assert len(ps) == CFG["props_max_dia"] and not motor.elige(c, ps, CFG, {}, AH + timedelta(hours=1))
+
+
+def test_clv_usa_el_cierre_que_guarda_espn(mundo):
+    mp, ev, _, _ = mundo
+    mp.setenv("ODDS_API_KEY", "k")
+    motor.corrida(AH)
+    mp.setattr(fuentes, "cierre", lambda l, i: {"ml": [-200, None, 170]})
+    mp.setattr(fuentes, "proximos", lambda l, a, dias=2: [{**ev, "estado": "post", "fin": True, "gl": 110, "gv": 101, "dk": None}] if l == "nba" else [])
+    p = next(p for p in motor.corrida(AH + timedelta(hours=12), sin_red_odds=True) if p["mercado"] == "ml")
+    assert p["clv"] > .25

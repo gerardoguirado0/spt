@@ -27,4 +27,5 @@ Nunca se sube stake por racha.
 
 ## Límites conocidos
 - Plan gratis: 500 créditos al mes, unos 16 al día. Una consulta por liga al día y props de un partido al día como máximo.
+- Props: máximo 4 al día. Se descarta el lado que contradicen las noticias: jugador en el reporte de lesiones, compañero clave recién fuera o cambio fuerte de minutos.
 - El CLV se mide contra DraftKings (ESPN, gratis). Tenis y props no tienen cierre: ahí se aprende solo del resultado, más lento.

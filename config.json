@@ -6,6 +6,7 @@
  "kelly": 0.25,
  "tope_u": 1.5,
  "tope_props_u": 0.75,
+ "props_max_dia": 4,
  "tope_partido_u": 2.0,
  "tope_dia_u": 8.0,
  "analisis_ev_minimo": -0.03,

@@ -97,6 +97,12 @@ def _cuota_dk(c):
     return r or None
 
 
+def cierre(liga, eid):
+    """Cuota de cierre de DraftKings; ESPN la conserva después del partido."""
+    pc = bjson(f"{ESPN}{LIGAS[liga][1]}/summary?event={eid}").get("pickcenter") or []
+    return _cuota_dk({"odds": [x for x in pc if x and "draft" in x.get("provider", {}).get("name", "").lower()]})
+
+
 ANULADO = {"STATUS_POSTPONED", "STATUS_CANCELED", "STATUS_WALKOVER", "STATUS_RETIRED", "STATUS_ABANDONED", "STATUS_FORFEIT"}
 
 

@@ -1,7 +1,8 @@
 name: Algoritmo EPC
 on:
   schedule:
-    - cron: "23 * * * *"   # cada hora: resultados, cierres y aprendizaje; las cuotas se piden una vez al día
+    # GitHub se salta muchas corridas programadas: se intenta 4 veces por hora y se omite si ya hubo una hace menos de 50 min
+    - cron: "8,23,38,53 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,14 +14,24 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Ver si ya toca
+        id: toca
+        run: |
+          u=$(python3 -c "import json;print(json.load(open('data/estado.json'))['actualizado'])")
+          min=$(( ($(date +%s) - $(date -d "$u" +%s)) / 60 ))
+          echo "Última corrida hace $min min"
+          if [ "$GITHUB_EVENT_NAME" != schedule ] || [ "$min" -ge 50 ]; then echo "si=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-python@v5
+        if: steps.toca.outputs.si
         with:
           python-version: "3.12"
       - name: Correr
+        if: steps.toca.outputs.si
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: python -m epc
       - name: Guardar
+        if: steps.toca.outputs.si
         run: |
           git config user.name "algoritmo-epc"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
