@@ -3086,5 +3086,20 @@
 {"id":"401910168","f":"2026-12-22T03:30Z","l":"LA Clippers","v":"Denver Nuggets","gl":88,"gv":126},
 {"id":"401910169","f":"2026-12-23T00:00Z","l":"Washington Wizards","v":"Toronto Raptors","gl":109,"gv":102},
 {"id":"401910170","f":"2026-12-23T01:00Z","l":"Oklahoma City Thunder","v":"Detroit Pistons","gl":117,"gv":127},
-{"id":"401910171","f":"2026-12-23T03:30Z","l":"Golden State Warriors","v":"Dallas Mavericks","gl":118,"gv":128}
+{"id":"401910171","f":"2026-12-23T03:30Z","l":"Golden State Warriors","v":"Dallas Mavericks","gl":118,"gv":128},
+{"id":"401910172","f":"2026-12-24T00:00Z","l":"Atlanta Hawks","v":"Detroit Pistons","gl":129,"gv":102},
+{"id":"401910173","f":"2026-12-24T00:00Z","l":"Orlando Magic","v":"Charlotte Hornets","gl":114,"gv":129},
+{"id":"401910174","f":"2026-12-24T00:00Z","l":"Washington Wizards","v":"Cleveland Cavaliers","gl":112,"gv":125},
+{"id":"401910175","f":"2026-12-24T00:30Z","l":"Boston Celtics","v":"Portland Trail Blazers","gl":107,"gv":104},
+{"id":"401910176","f":"2026-12-24T00:30Z","l":"Brooklyn Nets","v":"San Antonio Spurs","gl":90,"gv":94},
+{"id":"401910177","f":"2026-12-24T00:30Z","l":"Miami Heat","v":"Chicago Bulls","gl":110,"gv":143},
+{"id":"401910178","f":"2026-12-24T00:30Z","l":"New York Knicks","v":"Utah Jazz","gl":114,"gv":127},
+{"id":"401910179","f":"2026-12-24T00:30Z","l":"Philadelphia 76ers","v":"Houston Rockets","gl":97,"gv":124},
+{"id":"401910180","f":"2026-12-24T01:00Z","l":"Memphis Grizzlies","v":"Toronto Raptors","gl":141,"gv":104},
+{"id":"401910181","f":"2026-12-24T01:00Z","l":"Milwaukee Bucks","v":"Minnesota Timberwolves","gl":96,"gv":104},
+{"id":"401910182","f":"2026-12-24T01:00Z","l":"New Orleans Pelicans","v":"Oklahoma City Thunder","gl":98,"gv":108},
+{"id":"401910183","f":"2026-12-24T02:00Z","l":"Phoenix Suns","v":"Indiana Pacers","gl":82,"gv":111},
+{"id":"401910184","f":"2026-12-24T03:00Z","l":"Los Angeles Lakers","v":"Denver Nuggets","gl":110,"gv":132},
+{"id":"401910185","f":"2026-12-24T03:00Z","l":"Sacramento Kings","v":"Dallas Mavericks","gl":111,"gv":117},
+{"id":"401910186","f":"2026-12-24T03:30Z","l":"LA Clippers","v":"Golden State Warriors","gl":114,"gv":109}
 ]
