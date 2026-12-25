@@ -2183,5 +2183,6 @@
 {"id":"401873137","f":"2026-12-20T18:00Z","l":"Las Vegas Raiders","v":"Denver Broncos","gl":30,"gv":31,"n":false,"sp":-6.5,"to":44.5},
 {"id":"401873138","f":"2026-12-20T18:00Z","l":"Minnesota Vikings","v":"Detroit Lions","gl":24,"gv":27,"n":false,"sp":3.5,"to":47.5},
 {"id":"401873139","f":"2026-12-21T18:00Z","l":"Kansas City Chiefs","v":"New England Patriots","gl":20,"gv":23,"n":false,"sp":10.5,"to":36.5},
-{"id":"401873140","f":"2026-12-24T18:00Z","l":"Philadelphia Eagles","v":"Houston Texans","gl":13,"gv":17,"n":false,"sp":-6.5,"to":35.5}
+{"id":"401873140","f":"2026-12-24T18:00Z","l":"Philadelphia Eagles","v":"Houston Texans","gl":13,"gv":17,"n":false,"sp":-6.5,"to":35.5},
+{"id":"401873141","f":"2026-12-25T18:00Z","l":"Chicago Bears","v":"Green Bay Packers","gl":21,"gv":19,"n":false,"sp":3.5,"to":47.5}
 ]
