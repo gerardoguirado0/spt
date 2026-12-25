@@ -44,7 +44,7 @@ def pesos(libro, picks):
     """Peso del modelo por deporte, con todos los partidos vistos (apostados o no)."""
     out = {}
     for dep, (rm, rt) in RUIDO.items():
-        f = [r for r in libro if r["dep"] == dep and "rm" in r]
+        f = [r for r in libro if r["dep"] == dep and "rm" in r and not r.get("baja")]  # sin partidos donde el modelo no opinó
         out[dep] = {"margen": _bayes([(r["mm"] - r["km"], r["rm"] - r["km"]) for r in f], rm, W0[dep]),
                     "total": _bayes([(r["mt"] - r["kt"], r["rt"] - r["kt"]) for r in f], rt, W0[dep])}
     # en probabilidades: resultado - p ≈ w · (logit modelo - logit mercado) · p(1-p)

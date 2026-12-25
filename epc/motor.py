@@ -237,6 +237,13 @@ def corrida(ahora=None, cliente=None, sin_red_odds=False):
         x = m.predice(r)
         return x if dep == "tenis" else (x[0] - x[1], x[0] + x[1])
 
+    _faltas = {}
+
+    def faltas(e):
+        if e["id"] not in _faltas:
+            _faltas[e["id"]] = props.bajas_modelo(e, ahora)
+        return _faltas[e["id"]]
+
     # libro de aprendizaje: todos los partidos con cuota, se apueste o no
     vistos = {r["id"]: r for r in libro}
     for e in eventos.values():
@@ -250,7 +257,7 @@ def corrida(ahora=None, cliente=None, sin_red_odds=False):
         elif not r and e["estado"] == "pre" and e.get("dk") and dep != "tenis" and e.get("tipo") != 1 and fecha(e["ini"]) < ahora + timedelta(hours=36):
             pm, mk = propio(e), mercado.implicito(dep, {"dk": mercado.dk_a_libro(e["dk"])}, {}, una=True)
             if pm and mk:
-                libro.append({"id": e["id"], "dep": dep, "liga": e["liga"], "f": e["ini"], "mm": round(pm[0], 2), "mt": round(pm[1], 2), "km": round(mk[0], 2), "kt": round(mk[1], 2)})
+                libro.append({"id": e["id"], "dep": dep, "liga": e["liga"], "f": e["ini"], "mm": round(pm[0], 2), "mt": round(pm[1], 2), "km": round(mk[0], 2), "kt": round(mk[1], 2), **({"baja": 1} if faltas(e) else {})})
     W, seg = aprende.pesos(libro, picks), aprende.segmentos(picks)
     peso = lambda d: {k: v["w"] for k, v in W[d].items()}
 
@@ -278,9 +285,14 @@ def corrida(ahora=None, cliente=None, sin_red_odds=False):
             if not e or e["estado"] != "pre" or e.get("tipo") == 1:
                 return None
             dep = LIGAS[e["liga"]][0]
-            lb, pm = libros(ev, inv), propio(e)
+            lb, pm, fal = libros(ev, inv), propio(e), faltas(e)
+            if fal:  # el mercado ya sabe de la baja y el modelo no: solo se comparan casas
+                pm = None
+                for r in libro:
+                    if r["id"] == e["id"]:
+                        r["baja"] = 1
             cs, mk = mercado.candidatos(dep, lb, pm, peso(dep), cfg["peso_casa"])
-            lec = lectura(modelos[e["liga"]], dep, e)
+            lec = lectura(modelos[e["liga"]], dep, e) + [f"{x} El modelo no opina: el precio sale solo de comparar casas." for x in fal]
             if dep == "tenis" and pm is not None and e["id"] not in vistos:
                 q = mercado.consenso({c: b["ml"][::2] for c, b in lb.items() if "ml" in b}, cfg["peso_casa"])
                 if q:

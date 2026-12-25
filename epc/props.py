@@ -49,6 +49,8 @@ def lee_caja(j, dep):
                         d["_uso"] = max(d.get("_uso", 0), n / base)
                         if col == "MIN":
                             d["_min"] = n
+                        if col == "C/ATT":
+                            d["_pase"] = n
                 for m in PROPS[dep]:
                     grupo, col = COL[m]
                     if (grupo is None or g.get("type", g.get("name")) == grupo) and col in et and et.index(col) < len(st):
@@ -59,15 +61,58 @@ def lee_caja(j, dep):
     return out
 
 
+@lru_cache(maxsize=None)
 def caja(liga, eid):
     return lee_caja(bjson(f"{ESPN}{LIGAS[liga][1]}/summary?event={eid}"), LIGAS[liga][0])
 
 
+def _reporte(equipos):
+    return {(t.get("team") or t)["displayName"]: {limpia(a["athlete"]["displayName"]): (a["athlete"]["displayName"], a.get("status") or "") for a in t.get("injuries", [])} for t in equipos}
+
+
+@lru_cache(maxsize=None)
+def _lesiones_liga(liga):
+    return _reporte(bjson(f"{ESPN}{LIGAS[liga][1]}/injuries").get("injuries", []))
+
+
+@lru_cache(maxsize=None)
 def lesiones(liga, eid):
-    """{equipo: {jugador: (nombre, estado)}} del reporte de ESPN."""
-    j = bjson(f"{ESPN}{LIGAS[liga][1]}/summary?event={eid}")
-    return {t["team"]["displayName"]: {limpia(a["athlete"]["displayName"]): (a["athlete"]["displayName"], a.get("status") or "") for a in t.get("injuries", [])}
-            for t in j.get("injuries", [])}
+    """{equipo: {jugador: (nombre, estado)}}. La página del partido solo trae 5 por equipo: se completa con la lista de la liga."""
+    out = {eq: dict(js) for eq, js in _lesiones_liga(liga).items()}
+    for eq, js in _reporte(bjson(f"{ESPN}{LIGAS[liga][1]}/summary?event={eid}").get("injuries", [])).items():
+        out.setdefault(eq, {}).update(js)
+    return out
+
+
+SANO = ("active", "probable", "available")
+
+
+def bajas_modelo(p, ahora):
+    """Figuras que pueden faltar y que el modelo de equipos todavía cuenta: ahí no debe opinar.
+
+    Medido en epc/prueba_bajas.py: el error solo aparece con titulares de 32+ minutos (NBA) y con el quarterback (NFL)."""
+    dep = LIGAS[p["liga"]][0]
+    if dep not in ("nba", "nfl"):
+        return []
+    try:
+        de, cajas, _ = muestra(p, ahora)
+        les = lesiones(p["liga"], p["id"])
+    except RuntimeError:
+        return ["No se pudo leer el reporte de lesiones."]
+    campo, umbral = ("_min", 32) if dep == "nba" else ("_pase", 15)
+    out = []
+    for eq, ids in de.items():
+        for j, (nom, est) in les.get(eq, {}).items():
+            v = [cajas[i][j][campo] for i in ids if cajas[i].get(j, {}).get("_eq") == eq and campo in cajas[i][j]]
+            if est.lower() not in SANO and len(v) >= max(.2 * len(ids), 1) and sum(v) / len(v) >= umbral:
+                out.append(f"{nom} ({eq}): {est}.")
+    return out
+
+
+def _titular(ds):
+    """NFL: recibe o corre y está en 60% o más de las jugadas."""
+    sn = [d["_snap"] for d in ds if "_snap" in d]
+    return bool(sn) and sum(sn) / len(sn) >= .6 and any(d.get("_uso") for d in ds)
 
 
 def riesgos(dep, juegos, les):
@@ -87,17 +132,22 @@ def riesgos(dep, juegos, les):
                 if d.get("_eq") == eq:
                     mios.setdefault(j, []).append(d)
         for j, (nom, est) in rep.items():
-            if est.lower() not in ("active", "probable", "available"):
+            if est.lower() not in SANO:
                 marca(j, ("over", "under"), f"{nom} aparece en el reporte de lesiones ({est}).")
         bajas = [(j, nom) for j, (nom, est) in rep.items() if est.lower().startswith(FUERA) or "day il" in est.lower().replace("-", " ")]
         clave = [(j, nom) for j, nom in bajas if len(mios.get(j, [])) >= .3 * len(cajas) and mios.get(j)
-                 and sum(d.get("_uso", 0) for d in mios[j]) / len(mios[j]) >= 1]
+                 and (sum(d.get("_uso", 0) for d in mios[j]) / len(mios[j]) >= 1 or _titular(mios[j]))]
         for j, ds in mios.items():
             ms = [d["_min"] for d in ds if "_min" in d]
             if len(ms) >= 6:
                 a, b = sum(ms[:-3]) / len(ms[:-3]), sum(ms[-3:]) / 3
                 if abs(b - a) >= max(5, .2 * a):
                     marca(j, ("under",) if b > a else ("over",), f"Pasó de {a:.0f} a {b:.0f} minutos por juego en sus últimos 3.")
+            sn = [d["_snap"] for d in ds if "_snap" in d]
+            if len(sn) >= 5:
+                a, b = sum(sn[:-2]) / len(sn[:-2]), sum(sn[-2:]) / 2
+                if abs(b - a) >= .2:
+                    marca(j, ("under",) if b > a else ("over",), f"Pasó de {a:.0%} a {b:.0%} de las jugadas en sus últimos 2 partidos.")
             for k, nom in clave:
                 if k != j:
                     marca(j, ("under",) if dep == "nba" else ("over", "under"), f"{nom} está fuera y sí jugó en la muestra: su papel puede cambiar.")
@@ -118,12 +168,12 @@ def _snaps(anio):
     for r in csv.DictReader(io.StringIO(t)):
         if float(r["offense_snaps"] or 0) > 0:
             _, _, v, l = r["game_id"].split("_")
-            out.setdefault((NFL.get(l), NFL.get(v)), {}).setdefault(NFL.get(r["team"]), set()).add(sin_sufijo(r["player"]))
+            out.setdefault((NFL.get(l), NFL.get(v)), {}).setdefault(NFL.get(r["team"]), {})[sin_sufijo(r["player"])] = float(r["offense_pct"] or 0)
     return out
 
 
 def jugaron(r):
-    """{equipo: jugadores con al menos una jugada ofensiva} en un partido de NFL; None si aún no se publica."""
+    """{equipo: {jugador: parte de las jugadas ofensivas en que estuvo}} en un partido de NFL; None si aún no se publica."""
     f = fecha(r.get("f") or r["ini"])
     return _snaps(f.year - (f.month < 4)).get((r["l"], r["v"]))
 
@@ -134,15 +184,15 @@ def pon_ceros(juegos, cajas):
     for r in juegos:
         c = cajas[r["id"]]
         for eq, js in (jugaron(r) or {}).items():
-            for j in js:
-                c.setdefault(alias.get(j, j), {"_eq": eq})
+            for j, parte in js.items():
+                c.setdefault(alias.get(j, j), {"_eq": eq})["_snap"] = parte
         for d in c.values():
             for m in YARDAS:
                 d.setdefault(m, 0.0)
 
 
-def recientes(p, ahora):
-    """(valores por jugador en los últimos partidos de los dos equipos, riesgos por jugador y lado)."""
+def muestra(p, ahora):
+    """({equipo: ids de sus últimos 10 partidos}, {id: caja}, partidos)"""
     liga, eqs = p["liga"], (p["l"], p["v"])
     if LIGAS[liga][0] == "mlb":
         dias = [(ahora - timedelta(days=d)).strftime("%Y%m%d") for d in range(1, 13)]
@@ -154,6 +204,14 @@ def recientes(p, ahora):
     ids = list(dict.fromkeys(i for l in de.values() for i in l))
     with ThreadPoolExecutor(5) as x:
         cajas = dict(zip(ids, x.map(lambda i: caja(liga, i), ids)))
+    return de, cajas, js
+
+
+def recientes(p, ahora):
+    """(valores por jugador en los últimos partidos de los dos equipos, riesgos por jugador y lado)."""
+    liga, eqs = p["liga"], (p["l"], p["v"])
+    de, cajas, js = muestra(p, ahora)
+    ids = list(cajas)
     sin_ceros = False
     if LIGAS[liga][0] == "nfl":
         try:

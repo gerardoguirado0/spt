@@ -283,17 +283,68 @@ def test_yardas_una_jugada_larga_no_infla_el_mas_de():
 
 
 def test_yardas_cuenta_ceros_de_quien_jugo(monkeypatch):
-    monkeypatch.setattr(props, "jugaron", lambda r: {"A": {"kenneth walker", "novato"}} if r["id"] == "1" else None)
+    monkeypatch.setattr(props, "jugaron", lambda r: {"A": {"kenneth walker": .7, "novato": .1}} if r["id"] == "1" else None)
     cajas = {"1": {"otro": {"_eq": "A", "player_rush_yds": 5.0}}, "2": {"kenneth walker iii": {"_eq": "A", "player_reception_yds": 12.0}}}
     props.pon_ceros([{"id": "1"}, {"id": "2"}], cajas)
     assert cajas["1"]["kenneth walker iii"]["player_reception_yds"] == 0.0 and cajas["1"]["otro"]["player_reception_yds"] == 0.0
     assert "novato" not in cajas["2"]
 
 
-@pytest.mark.parametrize("js,estado", [({"A": {"juan perez"}}, "perdida"), ({"A": {"otro"}}, "anulada"), (None, "pendiente")])
+@pytest.mark.parametrize("js,estado", [({"A": {"juan perez": .3}}, "perdida"), ({"A": {"otro": .3}}, "anulada"), (None, "pendiente")])
 def test_liquida_prop_nfl_sin_estadisticas(monkeypatch, js, estado):
     p = P(dep="nfl", liga="nfl", partido="n1", ini="2026-12-23T00:00Z", estado="pendiente", mercado="props", prop="player_reception_yds", jugador="Juan Pérez", linea=7.5, lado="over")
     monkeypatch.setattr(props, "caja", lambda l, i: {"alguien": {}})
     monkeypatch.setattr(props, "jugaron", lambda r: js)
     motor.cierra([p], {"n1": {"fin": True, "nulo": False, "gl": 20, "gv": 17}}, {}, AH, [])
     assert p["estado"] == estado
+
+
+def test_lista_de_lesiones_completa(monkeypatch):
+    def red(u):
+        a = lambda n, e: {"athlete": {"displayName": n}, "status": e}
+        if u.endswith("/injuries"):
+            return {"injuries": [{"displayName": "A", "injuries": [a("Tucker Kraft", "Injured Reserve"), a("Uno", "Questionable")]}]}
+        return {"injuries": [{"team": {"displayName": "A"}, "injuries": [a("Uno", "Out")]}]}
+    monkeypatch.setattr(props, "bjson", red)
+    r = props.lesiones("nfl", "prueba-lista")["A"]
+    assert r["tucker kraft"][1] == "Injured Reserve" and r["uno"][1] == "Out"
+    props._lesiones_liga.cache_clear(); props.lesiones.cache_clear()
+
+
+@pytest.mark.parametrize("dep,dato,jugados,estado,falta", [
+    ("nba", {"_min": 35}, 10, "Out", True), ("nba", {"_min": 35}, 10, "Day-To-Day", True), ("nba", {"_min": 35}, 1, "Out", False),
+    ("nba", {"_min": 28}, 10, "Out", False), ("nba", {"_min": 35}, 10, "Probable", False),
+    ("nfl", {"_pase": 33}, 9, "Questionable", True), ("nfl", {"_uso": 2}, 9, "Out", False)])
+def test_bajas_que_callan_al_modelo(monkeypatch, dep, dato, jugados, estado, falta):
+    cajas = {str(i): ({"astro": {"_eq": "A", **dato}} if i < jugados else {}) for i in range(10)}
+    monkeypatch.setattr(props, "muestra", lambda p, a: ({"A": list(cajas), "B": []}, cajas, []))
+    monkeypatch.setattr(props, "lesiones", lambda l, i: {"A": {"astro": ("Astro", estado)}})
+    assert bool(props.bajas_modelo({"liga": dep, "id": "1", "l": "A", "v": "B"}, AH)) == falta
+
+
+def test_con_baja_clave_el_precio_sale_solo_del_mercado(mundo):
+    mp, _, _, tmp = mundo
+    mp.setenv("ODDS_API_KEY", "k")
+    mp.setattr(props, "bajas_modelo", lambda e, a: ["Astro (Alfa Uno): Out."])
+    motor.corrida(AH)
+    t = [c for c in json.loads((tmp / "data/tablero.json").read_text()) if c["mercado"] != "props"]
+    assert t and all(c["p"] == c["p_mercado"] for c in t) and any("no opina" in x for x in t[0]["datos"])
+    libro = json.loads((tmp / "data/partidos.json").read_text())
+    assert libro[0]["baja"] == 1
+    assert aprende.pesos([{**libro[0], "rm": 5, "rt": 220}], [])["nba"]["margen"]["n"] == 0
+
+
+def test_sin_reporte_de_lesiones_el_modelo_no_opina(monkeypatch):
+    def cae(*a): raise RuntimeError("caído")
+    monkeypatch.setattr(props, "muestra", cae)
+    assert props.bajas_modelo({"liga": "nba", "id": "1", "l": "A", "v": "B"}, AH)
+    assert props.bajas_modelo({"liga": "eng.1", "id": "1", "l": "A", "v": "B"}, AH) == []
+
+
+def test_riesgo_nfl_por_reemplazo_de_un_lesionado():
+    """Caso real 25-dic-2026: Jonnu Smith pasó de ~25% a 59% de las jugadas al lesionarse Tucker Kraft."""
+    js = {"A": [{"smith": {"_eq": "A", "_snap": s}, "kraft": {"_eq": "A", "_snap": k, "_uso": u}} for s, k, u in ((.25, .9, 1), (.3, .8, .6), (.12, .97, 1), (.13, .95, .4), (.59, .24, .8), (.59, .9, .9))]}
+    r = props.riesgos("nfl", js, {})
+    assert "59%" in r["smith", "under"] and ("smith", "over") not in r
+    r = props.riesgos("nfl", {"A": [{"wr": {"_eq": "A", "_snap": .8}, **c} for c in js["A"]]}, {"A": {"kraft": ("Tucker Kraft", "Injured Reserve")}})
+    assert ("wr", "under") in r and ("wr", "over") in r
