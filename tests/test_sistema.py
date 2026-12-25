@@ -273,3 +273,27 @@ def test_clv_usa_el_cierre_que_guarda_espn(mundo):
 def test_riesgo_por_estrella_con_minutos_limitados():
     """Caso real 23-dic-2026: Haliburton jugó 4 de 10 con ~20 minutos y estaba fuera; Nembhard anota el doble sin él."""
     assert ("juan", "under") in props.riesgos("nba", _juegos([30] * 10, otro=20.5, faltan=6), {"A": {"astro": ("Astro", "Out")}})
+
+
+def test_yardas_una_jugada_larga_no_infla_el_mas_de():
+    v = [0, 5, 0, 8, 4, 90, 6, 3]
+    assert props.prob_over("player_reception_yds", v, 9.5) < .45  # el promedio es 14.5, pero solo pasó 1 de 8
+    assert .4 < props.prob_over("player_reception_yds", [60, 55, 48, 70, 62, 51], 57.5) < .6
+    assert props.prob_over("player_rush_yds", v, 3.5) > props.prob_over("player_rush_yds", v, 9.5)
+
+
+def test_yardas_cuenta_ceros_de_quien_jugo(monkeypatch):
+    monkeypatch.setattr(props, "jugaron", lambda r: {"A": {"kenneth walker", "novato"}} if r["id"] == "1" else None)
+    cajas = {"1": {"otro": {"_eq": "A", "player_rush_yds": 5.0}}, "2": {"kenneth walker iii": {"_eq": "A", "player_reception_yds": 12.0}}}
+    props.pon_ceros([{"id": "1"}, {"id": "2"}], cajas)
+    assert cajas["1"]["kenneth walker iii"]["player_reception_yds"] == 0.0 and cajas["1"]["otro"]["player_reception_yds"] == 0.0
+    assert "novato" not in cajas["2"]
+
+
+@pytest.mark.parametrize("js,estado", [({"A": {"juan perez"}}, "perdida"), ({"A": {"otro"}}, "anulada"), (None, "pendiente")])
+def test_liquida_prop_nfl_sin_estadisticas(monkeypatch, js, estado):
+    p = P(dep="nfl", liga="nfl", partido="n1", ini="2026-12-23T00:00Z", estado="pendiente", mercado="props", prop="player_reception_yds", jugador="Juan Pérez", linea=7.5, lado="over")
+    monkeypatch.setattr(props, "caja", lambda l, i: {"alguien": {}})
+    monkeypatch.setattr(props, "jugaron", lambda r: js)
+    motor.cierra([p], {"n1": {"fin": True, "nulo": False, "gl": 20, "gv": 17}}, {}, AH, [])
+    assert p["estado"] == estado

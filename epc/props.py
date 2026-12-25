@@ -1,9 +1,13 @@
 """Props: estadísticas de jugador desde ESPN y precio entre casas."""
+import csv
+import io
 import math
+import re
+from functools import lru_cache
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from . import mat
-from .fuentes import ESPN, LIGAS, bjson, fecha, historia, marcador
+from .fuentes import ESPN, LIGAS, NFL, baja, bjson, fecha, historia, marcador
 from .mercado import consenso
 from .oddsapi import PROPS, limpia
 
@@ -100,6 +104,43 @@ def riesgos(dep, juegos, les):
     return out
 
 
+YARDAS = ("player_reception_yds", "player_rush_yds")
+
+
+def sin_sufijo(n):
+    return re.sub(r" (jr|sr|ii|iii|iv|v)$", "", limpia(n))
+
+
+@lru_cache(maxsize=2)
+def _snaps(anio):
+    out = {}
+    t = baja(f"https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_{anio}.csv").decode()
+    for r in csv.DictReader(io.StringIO(t)):
+        if float(r["offense_snaps"] or 0) > 0:
+            _, _, v, l = r["game_id"].split("_")
+            out.setdefault((NFL.get(l), NFL.get(v)), {}).setdefault(NFL.get(r["team"]), set()).add(sin_sufijo(r["player"]))
+    return out
+
+
+def jugaron(r):
+    """{equipo: jugadores con al menos una jugada ofensiva} en un partido de NFL; None si aún no se publica."""
+    f = fecha(r.get("f") or r["ini"])
+    return _snaps(f.year - (f.month < 4)).get((r["l"], r["v"]))
+
+
+def pon_ceros(juegos, cajas):
+    """Quien jugó sin recibir ni correr suma 0 yardas: la caja de ESPN lo omite y eso inflaba el "más de"."""
+    alias = {sin_sufijo(j): j for c in cajas.values() for j in c}
+    for r in juegos:
+        c = cajas[r["id"]]
+        for eq, js in (jugaron(r) or {}).items():
+            for j in js:
+                c.setdefault(alias.get(j, j), {"_eq": eq})
+        for d in c.values():
+            for m in YARDAS:
+                d.setdefault(m, 0.0)
+
+
 def recientes(p, ahora):
     """(valores por jugador en los últimos partidos de los dos equipos, riesgos por jugador y lado)."""
     liga, eqs = p["liga"], (p["l"], p["v"])
@@ -113,11 +154,17 @@ def recientes(p, ahora):
     ids = list(dict.fromkeys(i for l in de.values() for i in l))
     with ThreadPoolExecutor(5) as x:
         cajas = dict(zip(ids, x.map(lambda i: caja(liga, i), ids)))
+    sin_ceros = False
+    if LIGAS[liga][0] == "nfl":
+        try:
+            pon_ceros([r for r in js if r["id"] in cajas], cajas)
+        except RuntimeError:
+            sin_ceros = True  # sin ese dato el modelo de yardas no opina: queda solo el mercado
     out = {}
     for i in ids:
         for j, d in cajas[i].items():
             for m, val in d.items():
-                if m[0] != "_":
+                if m[0] != "_" and not (sin_ceros and m in YARDAS):
                     out.setdefault((m, j), []).append(val)
     try:
         les = lesiones(liga, p["id"])
@@ -139,6 +186,12 @@ def prob_over(m, vals, ln):
             igual = math.exp(-mu) * mu ** k / math.factorial(k)
             return (1 - ac) / max(1 - igual, 1e-6)
         return 1 - ac
+    if m in YARDAS:
+        # pocas jugadas largas inflan el promedio: se trabaja con la raíz (ver epc/prueba_yardas.py)
+        q, n = [math.sqrt(max(v, 0)) for v in vals], len(vals)
+        mq = sum(q) / n
+        var = (sum((x - mq) ** 2 for x in q) + 4 * 1.6 ** 2) / (n + 3)
+        return 1 - mat.cdf((math.sqrt(max(ln, 0)) - mq) / math.sqrt(var * (1 + 1 / n)))
     sd = math.sqrt(sum((v - mu) ** 2 for v in vals) / (len(vals) - 1))
     return 1 - mat.cdf((ln - mu) / max(sd, .3 * abs(mu), 3))
 

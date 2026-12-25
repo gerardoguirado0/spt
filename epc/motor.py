@@ -1,4 +1,5 @@
 """Una corrida completa. Se puede repetir las veces que haga falta: no duplica picks ni gasta créditos de más."""
+import statistics
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -18,7 +19,7 @@ def lectura(m, dep, e, c=None):
         v = c.get("ultimos") or []
         if v:
             pasa = sum(x > c["linea"] for x in v)
-            out.append(f"Pasó de {c['linea']:g} en {pasa} de sus últimos {len(v)} juegos; promedio {sum(v) / len(v):.1f}.")
+            out.append(f"Pasó de {c['linea']:g} en {pasa} de sus últimos {len(v)} juegos; {f'mediana {statistics.median(v):.1f}' if c['prop'] in props.YARDAS else f'promedio {sum(v) / len(v):.1f}'}.")
         else:
             out.append("Sin muestra propia suficiente: el valor sale solo de comparar casas.")
         return out
@@ -160,7 +161,15 @@ def cierra(picks, eventos, cierres, ahora, avisos):
             gl, gv = (sum(x) for x in e["sets"])
         if p["mercado"] == "props":
             try:
-                r, st = aprende.liquida_prop(p, props.caja(p["liga"], p["partido"]))
+                caja = props.caja(p["liga"], p["partido"])
+                j = props.limpia(p["jugador"])
+                if p["dep"] == "nfl" and j not in caja:  # ¿jugó sin estadísticas (cuenta como 0) o no jugó (se anula)?
+                    js = props.jugaron(p)
+                    if js is None and ahora - fecha(p["ini"]) < timedelta(days=12):
+                        continue
+                    if any(props.sin_sufijo(j) in x for x in (js or {}).values()):
+                        caja[j] = {}
+                r, st = aprende.liquida_prop(p, caja)
             except RuntimeError as x:
                 avisos.append(str(x))
                 continue
