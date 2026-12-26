@@ -3101,5 +3101,10 @@
 {"id":"401910183","f":"2026-12-24T02:00Z","l":"Phoenix Suns","v":"Indiana Pacers","gl":82,"gv":111},
 {"id":"401910184","f":"2026-12-24T03:00Z","l":"Los Angeles Lakers","v":"Denver Nuggets","gl":110,"gv":132},
 {"id":"401910185","f":"2026-12-24T03:00Z","l":"Sacramento Kings","v":"Dallas Mavericks","gl":111,"gv":117},
-{"id":"401910186","f":"2026-12-24T03:30Z","l":"LA Clippers","v":"Golden State Warriors","gl":114,"gv":109}
+{"id":"401910186","f":"2026-12-24T03:30Z","l":"LA Clippers","v":"Golden State Warriors","gl":114,"gv":109},
+{"id":"401909097","f":"2026-12-25T17:00Z","l":"New York Knicks","v":"San Antonio Spurs","gl":91,"gv":93},
+{"id":"401909098","f":"2026-12-25T19:30Z","l":"Boston Celtics","v":"Miami Heat","gl":131,"gv":85},
+{"id":"401909099","f":"2026-12-25T22:00Z","l":"Los Angeles Lakers","v":"Philadelphia 76ers","gl":104,"gv":126},
+{"id":"401909100","f":"2026-12-26T01:00Z","l":"Minnesota Timberwolves","v":"Oklahoma City Thunder","gl":107,"gv":114},
+{"id":"401909101","f":"2026-12-26T03:30Z","l":"Golden State Warriors","v":"Denver Nuggets","gl":108,"gv":116}
 ]

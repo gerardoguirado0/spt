@@ -2184,5 +2184,7 @@
 {"id":"401873138","f":"2026-12-20T18:00Z","l":"Minnesota Vikings","v":"Detroit Lions","gl":24,"gv":27,"n":false,"sp":3.5,"to":47.5},
 {"id":"401873139","f":"2026-12-21T18:00Z","l":"Kansas City Chiefs","v":"New England Patriots","gl":20,"gv":23,"n":false,"sp":10.5,"to":36.5},
 {"id":"401873140","f":"2026-12-24T18:00Z","l":"Philadelphia Eagles","v":"Houston Texans","gl":13,"gv":17,"n":false,"sp":-6.5,"to":35.5},
-{"id":"401873141","f":"2026-12-25T18:00Z","l":"Chicago Bears","v":"Green Bay Packers","gl":21,"gv":19,"n":false,"sp":3.5,"to":47.5}
+{"id":"401873141","f":"2026-12-25T18:00Z","l":"Chicago Bears","v":"Green Bay Packers","gl":21,"gv":19,"n":false,"sp":3.5,"to":47.5},
+{"id":"401873142","f":"2026-12-25T18:00Z","l":"Denver Broncos","v":"Buffalo Bills","gl":20,"gv":24,"n":false,"sp":-3.0,"to":53.5},
+{"id":"401873143","f":"2026-12-25T18:00Z","l":"Seattle Seahawks","v":"Los Angeles Rams","gl":20,"gv":13,"n":false,"sp":3.5,"to":38.5}
 ]
