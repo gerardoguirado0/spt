@@ -923,5 +923,7 @@
 {"id":"401878731","f":"2026-12-26T15:00Z","l":"Tottenham Hotspur","v":"AFC Bournemouth","gl":1,"gv":0},
 {"id":"401878734","f":"2026-12-26T15:00Z","l":"Fulham","v":"Brighton & Hove Albion","gl":0,"gv":4},
 {"id":"401879196","f":"2026-12-26T15:00Z","l":"Ipswich Town","v":"Brentford","gl":0,"gv":0},
-{"id":"401879197","f":"2026-12-26T15:00Z","l":"Everton","v":"Sunderland","gl":0,"gv":2}
+{"id":"401879197","f":"2026-12-26T15:00Z","l":"Everton","v":"Sunderland","gl":0,"gv":2},
+{"id":"401878733","f":"2026-12-26T17:30Z","l":"Hull City","v":"Liverpool","gl":1,"gv":1},
+{"id":"401878732","f":"2026-12-26T20:00Z","l":"Newcastle United","v":"Manchester City","gl":1,"gv":2}
 ]
