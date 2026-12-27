@@ -3110,5 +3110,9 @@
 {"id":"401910187","f":"2026-12-26T18:00Z","l":"Washington Wizards","v":"Portland Trail Blazers","gl":123,"gv":113},
 {"id":"401910188","f":"2026-12-26T20:30Z","l":"Atlanta Hawks","v":"Charlotte Hornets","gl":107,"gv":111},
 {"id":"401910189","f":"2026-12-26T22:00Z","l":"Utah Jazz","v":"Indiana Pacers","gl":114,"gv":118},
-{"id":"401910190","f":"2026-12-26T23:00Z","l":"Brooklyn Nets","v":"New Orleans Pelicans","gl":113,"gv":110}
+{"id":"401910190","f":"2026-12-26T23:00Z","l":"Brooklyn Nets","v":"New Orleans Pelicans","gl":113,"gv":110},
+{"id":"401910191","f":"2026-12-27T00:00Z","l":"Orlando Magic","v":"Toronto Raptors","gl":94,"gv":84},
+{"id":"401910192","f":"2026-12-27T01:00Z","l":"Chicago Bulls","v":"Detroit Pistons","gl":106,"gv":115},
+{"id":"401910193","f":"2026-12-27T01:00Z","l":"Dallas Mavericks","v":"Phoenix Suns","gl":117,"gv":109},
+{"id":"401910194","f":"2026-12-27T03:30Z","l":"LA Clippers","v":"Memphis Grizzlies","gl":100,"gv":122}
 ]

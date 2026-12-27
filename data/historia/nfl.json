@@ -2187,5 +2187,6 @@
 {"id":"401873141","f":"2026-12-25T18:00Z","l":"Chicago Bears","v":"Green Bay Packers","gl":21,"gv":19,"n":false,"sp":3.5,"to":47.5},
 {"id":"401873142","f":"2026-12-25T18:00Z","l":"Denver Broncos","v":"Buffalo Bills","gl":20,"gv":24,"n":false,"sp":-3.0,"to":53.5},
 {"id":"401873143","f":"2026-12-25T18:00Z","l":"Seattle Seahawks","v":"Los Angeles Rams","gl":20,"gv":13,"n":false,"sp":3.5,"to":38.5},
-{"id":"401873145","f":"2026-12-26T18:00Z","l":"Indianapolis Colts","v":"Cincinnati Bengals","gl":23,"gv":41,"n":false,"sp":-9.5,"to":53.5}
+{"id":"401873145","f":"2026-12-26T18:00Z","l":"Indianapolis Colts","v":"Cincinnati Bengals","gl":23,"gv":41,"n":false,"sp":-9.5,"to":53.5},
+{"id":"401873147","f":"2026-12-26T18:00Z","l":"Minnesota Vikings","v":"Washington Commanders","gl":10,"gv":17,"n":false,"sp":7.0,"to":41.5}
 ]
