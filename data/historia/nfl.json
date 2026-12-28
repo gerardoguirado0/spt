@@ -2188,5 +2188,14 @@
 {"id":"401873142","f":"2026-12-25T18:00Z","l":"Denver Broncos","v":"Buffalo Bills","gl":20,"gv":24,"n":false,"sp":-3.0,"to":53.5},
 {"id":"401873143","f":"2026-12-25T18:00Z","l":"Seattle Seahawks","v":"Los Angeles Rams","gl":20,"gv":13,"n":false,"sp":3.5,"to":38.5},
 {"id":"401873145","f":"2026-12-26T18:00Z","l":"Indianapolis Colts","v":"Cincinnati Bengals","gl":23,"gv":41,"n":false,"sp":-9.5,"to":53.5},
-{"id":"401873147","f":"2026-12-26T18:00Z","l":"Minnesota Vikings","v":"Washington Commanders","gl":10,"gv":17,"n":false,"sp":7.0,"to":41.5}
+{"id":"401873147","f":"2026-12-26T18:00Z","l":"Minnesota Vikings","v":"Washington Commanders","gl":10,"gv":17,"n":false,"sp":7.0,"to":41.5},
+{"id":"401873144","f":"2026-12-27T18:00Z","l":"Pittsburgh Steelers","v":"Carolina Panthers","gl":6,"gv":16,"n":false,"sp":-3.0,"to":42.5},
+{"id":"401873146","f":"2026-12-27T18:00Z","l":"Atlanta Falcons","v":"Tampa Bay Buccaneers","gl":9,"gv":26,"n":false,"sp":-3.0,"to":40.5},
+{"id":"401873148","f":"2026-12-27T18:00Z","l":"New Orleans Saints","v":"Arizona Cardinals","gl":41,"gv":16,"n":false,"sp":7.5,"to":44.5},
+{"id":"401873149","f":"2026-12-27T18:00Z","l":"Baltimore Ravens","v":"Cleveland Browns","gl":23,"gv":20,"n":false,"sp":3.0,"to":42.5},
+{"id":"401873150","f":"2026-12-27T18:00Z","l":"Miami Dolphins","v":"Los Angeles Chargers","gl":20,"gv":22,"n":false,"sp":-4.5,"to":42.5},
+{"id":"401873151","f":"2026-12-27T18:00Z","l":"New York Jets","v":"New England Patriots","gl":34,"gv":0,"n":false,"sp":2.5,"to":41.5},
+{"id":"401873152","f":"2026-12-27T18:00Z","l":"Las Vegas Raiders","v":"Tennessee Titans","gl":16,"gv":10,"n":false,"sp":2.5,"to":52.5},
+{"id":"401873153","f":"2026-12-27T18:00Z","l":"Kansas City Chiefs","v":"San Francisco 49ers","gl":20,"gv":9,"n":false,"sp":-1.5,"to":47.5},
+{"id":"401873154","f":"2026-12-27T18:00Z","l":"Dallas Cowboys","v":"Jacksonville Jaguars","gl":24,"gv":30,"n":false,"sp":-3.0,"to":57.5}
 ]
