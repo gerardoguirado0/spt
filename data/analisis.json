@@ -1,20 +1,20 @@
 [
  {
-  "id": "401879186|ml|visita|0||",
+  "id": "401910223|ml|local|0||",
   "argumento": [
-   "Brighton es tercero con 33 puntos y solo 11 goles en contra en 17 partidos; Tottenham es undécimo con 23 puntos y 18 goles a favor (tabla de ESPN, 29-dic-2026).",
-   "Brighton ganó sus últimos 3, los dos más recientes por 4-0; Tottenham ganó 1 de sus últimos 5 (marcadores de ESPN, al 26-dic-2026).",
-   "Tottenham no tendrá a Xavi Simons, Wilson Odobert ni Savio (previas del partido, 28 y 29-dic-2026).",
-   "En contra: Brighton juega de visita y no tendrá a Lewis Dunk ni a Kaoru Mitoma."
+   "Philadelphia juega su segundo partido en dos noches, de visita, tras ganar anoche en Sacramento; Phoenix descansó dos días (calendario de ESPN, 30-dic-2026).",
+   "Joel Embiid y LeBron James no están confirmados para el segundo partido seguido, y Jaylen Brown está en duda (previas del partido y ESPN, 30-dic-2026).",
+   "Phoenix ganó 6 de sus últimos 10 (marcadores de ESPN, al 29-dic-2026).",
+   "En contra: Philadelphia va 22-11 y ganó sus últimos 3; Phoenix va 16-16 y no tiene a Dillon Brooks ni a Mark Williams."
   ],
   "stake": 0.25
  },
  {
-  "id": "401910217|spread|visita|8.5||",
+  "id": "401910225|spread|local|8.5||",
   "argumento": [
-   "Portland perdió sus últimos 4 partidos, uno de ellos 112-95 en Brooklyn hace una semana (marcadores de ESPN, al 28-dic-2026 en hora UTC).",
-   "Portland no tendrá a Damian Lillard ni a Shaedon Sharpe, y Donovan Clingan está en duda; Brooklyn solo tiene fuera a Nolan Traore (ESPN, 29-dic-2026).",
-   "En contra: Portland va 17-15 y es local; Brooklyn va 12-20 y perdió 2 de sus últimos 3."
+   "Houston juega su segundo partido en dos noches, de visita, tras perder 131-113 con Lakers (ESPN, 30-dic-2026).",
+   "Golden State habría cubierto +8.5 en 4 de sus últimos 5 partidos, aunque perdió 4 de ellos (marcadores de ESPN, al 29-dic-2026).",
+   "En contra: Golden State no tiene a Stephen Curry, Jimmy Butler ni Anthony Davis (ESPN, 30-dic-2026), y Houston va 22-10."
   ],
   "stake": 0.25
  }
