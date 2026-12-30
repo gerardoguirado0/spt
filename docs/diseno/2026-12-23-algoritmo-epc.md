@@ -30,4 +30,6 @@ Nunca se sube stake por racha.
 - Props: máximo 4 al día. Se descarta el lado que contradicen las noticias: jugador en el reporte de lesiones, compañero clave recién fuera o cambio fuerte de minutos.
 - Yardas por recepción y carrera (NFL): se modela la raíz de las yardas y se cuentan los ceros de quien jugó (snaps de nflverse). Calibración: `python -m epc.prueba_yardas`.
 - Ganador, hándicap y total (NBA, NFL): si puede faltar un titular de 32+ minutos o el quarterback, el modelo no opina y solo se comparan casas. Medición: `python -m epc.prueba_bajas`. Fútbol y tenis no tienen reporte de lesiones gratis.
+- Compañero en duda (Questionable, Day-To-Day): cuenta igual que una baja en el filtro de props.
+- Regresos: si vuelve una figura (NBA 26+ minutos con 3 o más faltas en los últimos 10; NFL receptor o corredor clave que faltó al último), no se juega el "más de" de sus compañeros. El modelo de NBA tampoco opina si puede volver un titular de 32+ minutos tras 5 o más partidos seguidos fuera. Medición: `python -m epc.prueba_regresos`.
 - El CLV se mide contra DraftKings (ESPN, gratis). Tenis y props no tienen cierre: ahí se aprende solo del resultado, más lento.

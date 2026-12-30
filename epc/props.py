@@ -87,16 +87,63 @@ def lesiones(liga, eid):
 SANO = ("active", "probable", "available")
 
 
-def bajas_modelo(p, ahora):
-    """Figuras que pueden faltar y que el modelo de equipos todavía cuenta: ahí no debe opinar.
+def fuera(est):
+    return est.lower().startswith(FUERA) or "day il" in est.lower().replace("-", " ")
 
-    Medido en epc/prueba_bajas.py: el error solo aparece con titulares de 32+ minutos (NBA) y con el quarterback (NFL)."""
+
+@lru_cache(maxsize=None)
+def _equipos(liga):
+    return {t["team"]["displayName"]: t["team"]["id"] for t in bjson(f"{ESPN}{LIGAS[liga][1]}/teams?limit=50")["sports"][0]["leagues"][0]["teams"]}
+
+
+@lru_cache(maxsize=None)
+def plantel(liga, eq):
+    """{jugador: nombre} de quienes hoy son del equipo."""
+    ats = bjson(f"{ESPN}{LIGAS[liga][1]}/teams/{_equipos(liga)[eq]}/roster").get("athletes", [])
+    return {limpia(a["displayName"]): a["displayName"] for x in ats for a in x.get("items", [x])}
+
+
+# partidos que se revisan para saber quién es figura aunque lleve semanas fuera
+LARGO = {"nba": 30, "nfl": 17}
+
+
+def vuelven(liga, eq, cajas, rep):
+    """Figuras que faltaron hace poco y hoy pueden jugar: el promedio de sus compañeros trae juegos sin ellas.
+
+    cajas: las del equipo en orden de fecha. Umbrales medidos en epc/prueba_regresos.py. El regreso del
+    quarterback no cuenta: no mostró efecto."""
+    dep = LIGAS[liga][0]
+    campo, base, juegos, min_faltas = {"nba": ("_min", 26, 4, 3), "nfl": ("_uso", 1, 2, 1)}[dep]
+    cajas, vistos = cajas[-LARGO[dep]:], {}
+    for i, c in enumerate(cajas):
+        for j, d in c.items():
+            if d.get("_eq") == eq:
+                vistos.setdefault(j, {})[i] = d
+    out = []
+    for j, v in vistos.items():
+        faltas = sum(i not in v for i in range(max(len(cajas) - 10, 0), len(cajas)))
+        seguidas = len(cajas) - 1 - max(v)
+        prom = lambda k: sum(d.get(k, 0) for d in v.values()) / len(v)
+        if len(v) < juegos or faltas < min_faltas or prom(campo) < base or (dep == "nfl" and (not seguidas or prom("_pase") >= 15)):
+            continue
+        if not fuera(rep.get(j, ("", ""))[1]) and j in plantel(liga, eq):
+            out.append({"j": j, "nombre": plantel(liga, eq)[j], "faltas": faltas, "seguidas": seguidas, "prom": prom(campo)})
+    return out
+
+
+def bajas_modelo(p, ahora):
+    """Figuras que pueden faltar, o volver, y que el modelo de equipos no refleja: ahí no debe opinar.
+
+    Medido en epc/prueba_bajas.py: el error solo aparece con titulares de 32+ minutos (NBA) y con el quarterback (NFL).
+    Regresos (epc/prueba_regresos.py): titular de 32+ minutos tras 5 o más partidos seguidos fuera."""
     dep = LIGAS[p["liga"]][0]
     if dep not in ("nba", "nfl"):
         return []
     try:
-        de, cajas, _ = muestra(p, ahora)
+        largo, cajas, _ = muestra(p, ahora, LARGO[dep])
+        de = {eq: ids[-10:] for eq, ids in largo.items()}
         les = lesiones(p["liga"], p["id"])
+        reg = {eq: vuelven(p["liga"], eq, [cajas[i] for i in ids], les.get(eq, {})) for eq, ids in largo.items()} if dep == "nba" else {}
     except RuntimeError:
         return ["No se pudo leer el reporte de lesiones."]
     campo, umbral = ("_min", 32) if dep == "nba" else ("_pase", 15)
@@ -106,6 +153,7 @@ def bajas_modelo(p, ahora):
             v = [cajas[i][j][campo] for i in ids if cajas[i].get(j, {}).get("_eq") == eq and campo in cajas[i][j]]
             if est.lower() not in SANO and len(v) >= max(.2 * len(ids), 1) and sum(v) / len(v) >= umbral:
                 out.append(f"{nom} ({eq}): {est}.")
+        out += [f"{x['nombre']} ({eq}) puede volver tras {x['seguidas']} partidos fuera." for x in reg.get(eq, []) if x["seguidas"] >= 5 and x["prom"] >= 32]
     return out
 
 
@@ -115,11 +163,12 @@ def _titular(ds):
     return bool(sn) and sum(sn) / len(sn) >= .6 and any(d.get("_uso") for d in ds)
 
 
-def riesgos(dep, juegos, les):
+def riesgos(dep, juegos, les, regresan=None):
     """{(jugador, lado): motivo} cuando el promedio reciente ya no describe el papel de hoy.
 
-    juegos: {equipo: [cajas en orden de fecha]}. Una baja nueva o más minutos hacen dudoso el
-    "menos de"; menos minutos, el "más de". Si la baja ya faltaba en la muestra, el promedio la incluye."""
+    juegos: {equipo: [cajas en orden de fecha]}; regresan: {equipo: lista de vuelven()}. Una baja nueva, un
+    compañero en duda o más minutos hacen dudoso el "menos de"; menos minutos o una figura que regresa, el
+    "más de". Si la baja ya faltaba en la muestra, el promedio la incluye."""
     out = {}
 
     def marca(j, lados, motivo):
@@ -134,8 +183,7 @@ def riesgos(dep, juegos, les):
         for j, (nom, est) in rep.items():
             if est.lower() not in SANO:
                 marca(j, ("over", "under"), f"{nom} aparece en el reporte de lesiones ({est}).")
-        bajas = [(j, nom) for j, (nom, est) in rep.items() if est.lower().startswith(FUERA) or "day il" in est.lower().replace("-", " ")]
-        clave = [(j, nom) for j, nom in bajas if len(mios.get(j, [])) >= .3 * len(cajas) and mios.get(j)
+        clave = [(j, nom, est) for j, (nom, est) in rep.items() if est.lower() not in SANO and len(mios.get(j, [])) >= .3 * len(cajas) and mios.get(j)
                  and (sum(d.get("_uso", 0) for d in mios[j]) / len(mios[j]) >= 1 or _titular(mios[j]))]
         for j, ds in mios.items():
             ms = [d["_min"] for d in ds if "_min" in d]
@@ -148,9 +196,12 @@ def riesgos(dep, juegos, les):
                 a, b = sum(sn[:-2]) / len(sn[:-2]), sum(sn[-2:]) / 2
                 if abs(b - a) >= .2:
                     marca(j, ("under",) if b > a else ("over",), f"Pasó de {a:.0%} a {b:.0%} de las jugadas en sus últimos 2 partidos.")
-            for k, nom in clave:
+            for k, nom, est in clave:
                 if k != j:
-                    marca(j, ("under",) if dep == "nba" else ("over", "under"), f"{nom} está fuera y sí jugó en la muestra: su papel puede cambiar.")
+                    marca(j, ("under",) if dep == "nba" else ("over", "under"), f"{nom} está {'fuera' if fuera(est) else f'en duda ({est})'} y sí jugó en la muestra: su papel puede cambiar.")
+            for x in (regresan or {}).get(eq, []):
+                if x["j"] != j:
+                    marca(j, ("over",), f"{x['nombre']} puede jugar y faltó a {x['faltas']} de los últimos 10: el promedio trae juegos sin esa figura.")
     return out
 
 
@@ -191,8 +242,8 @@ def pon_ceros(juegos, cajas):
                 d.setdefault(m, 0.0)
 
 
-def muestra(p, ahora):
-    """({equipo: ids de sus últimos 10 partidos}, {id: caja}, partidos)"""
+def muestra(p, ahora, n=10):
+    """({equipo: ids de sus últimos n partidos}, {id: caja}, partidos)"""
     liga, eqs = p["liga"], (p["l"], p["v"])
     if LIGAS[liga][0] == "mlb":
         dias = [(ahora - timedelta(days=d)).strftime("%Y%m%d") for d in range(1, 13)]
@@ -200,7 +251,7 @@ def muestra(p, ahora):
             js = [e for l in x.map(lambda f: marcador(liga, f), dias) for e in l if e["fin"]]
     else:
         js = historia(liga)
-    de = {eq: [r["id"] for r in sorted(js, key=lambda r: r.get("f") or r.get("ini")) if eq in (r["l"], r["v"])][-10:] for eq in eqs}
+    de = {eq: [r["id"] for r in sorted(js, key=lambda r: r.get("f") or r.get("ini")) if eq in (r["l"], r["v"])][-n:] for eq in eqs}
     ids = list(dict.fromkeys(i for l in de.values() for i in l))
     with ThreadPoolExecutor(5) as x:
         cajas = dict(zip(ids, x.map(lambda i: caja(liga, i), ids)))
@@ -209,11 +260,12 @@ def muestra(p, ahora):
 
 def recientes(p, ahora):
     """(valores por jugador en los últimos partidos de los dos equipos, riesgos por jugador y lado)."""
-    liga, eqs = p["liga"], (p["l"], p["v"])
-    de, cajas, js = muestra(p, ahora)
-    ids = list(cajas)
+    liga, dep = p["liga"], LIGAS[p["liga"]][0]
+    largo, cajas, js = muestra(p, ahora, LARGO.get(dep, 10))
+    de = {eq: ids[-10:] for eq, ids in largo.items()}
+    ids = list(dict.fromkeys(i for l in de.values() for i in l))
     sin_ceros = False
-    if LIGAS[liga][0] == "nfl":
+    if dep == "nfl":
         try:
             pon_ceros([r for r in js if r["id"] in cajas], cajas)
         except RuntimeError:
@@ -226,9 +278,10 @@ def recientes(p, ahora):
                     out.setdefault((m, j), []).append(val)
     try:
         les = lesiones(liga, p["id"])
+        reg = {eq: vuelven(liga, eq, [cajas[i] for i in l], les.get(eq, {})) for eq, l in largo.items()} if dep in LARGO else {}
     except RuntimeError:
-        les = None  # sin reporte no se apuesta a ciegas
-    return out, None if les is None else riesgos(LIGAS[liga][0], {eq: [cajas[i] for i in de[eq]] for eq in eqs}, les)
+        return out, None  # sin reporte no se apuesta a ciegas
+    return out, riesgos(dep, {eq: [cajas[i] for i in l] for eq, l in de.items()}, les, reg)
 
 
 def prob_over(m, vals, ln):

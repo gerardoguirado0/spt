@@ -223,7 +223,13 @@ def test_riesgo_por_baja_nueva_solo_afecta_el_menos_de():
     assert ("juan", "under") in r and ("juan", "over") not in r
     assert ("juan", "under") not in props.riesgos("nba", _juegos([30] * 10, faltan=8), les)  # ya faltaba: el promedio lo incluye
     assert ("juan", "under") not in props.riesgos("nba", _juegos([30] * 10, otro=10), les)  # suplente
-    assert ("juan", "under") not in props.riesgos("nba", _juegos([30] * 10), {"A": {"astro": ("Astro", "Day-To-Day")}})
+    assert ("juan", "under") not in props.riesgos("nba", _juegos([30] * 10), {"A": {"astro": ("Astro", "Probable")}})
+
+
+def test_riesgo_por_companero_en_duda():
+    """Caso real 27-dic-2026: Kornet, menos de 6.5 rebotes, con Wembanyama Day-To-Day; no jugó y Kornet pasó de 13 a 22 minutos."""
+    r = props.riesgos("nba", _juegos([13] * 10, otro=35), {"A": {"astro": ("Astro", "Day-To-Day")}})
+    assert "en duda" in r["juan", "under"] and ("juan", "over") not in r
 
 
 def test_riesgo_por_minutos_y_por_estar_lesionado():
@@ -317,7 +323,8 @@ def test_lista_de_lesiones_completa(monkeypatch):
     ("nfl", {"_pase": 33}, 9, "Questionable", True), ("nfl", {"_uso": 2}, 9, "Out", False)])
 def test_bajas_que_callan_al_modelo(monkeypatch, dep, dato, jugados, estado, falta):
     cajas = {str(i): ({"astro": {"_eq": "A", **dato}} if i < jugados else {}) for i in range(10)}
-    monkeypatch.setattr(props, "muestra", lambda p, a: ({"A": list(cajas), "B": []}, cajas, []))
+    monkeypatch.setattr(props, "muestra", lambda p, a, n=10: ({"A": list(cajas), "B": []}, cajas, []))
+    monkeypatch.setattr(props, "plantel", lambda l, eq: {})
     monkeypatch.setattr(props, "lesiones", lambda l, i: {"A": {"astro": ("Astro", estado)}})
     assert bool(props.bajas_modelo({"liga": dep, "id": "1", "l": "A", "v": "B"}, AH)) == falta
 
@@ -348,3 +355,66 @@ def test_riesgo_nfl_por_reemplazo_de_un_lesionado():
     assert "59%" in r["smith", "under"] and ("smith", "over") not in r
     r = props.riesgos("nfl", {"A": [{"wr": {"_eq": "A", "_snap": .8}, **c} for c in js["A"]]}, {"A": {"kraft": ("Tucker Kraft", "Injured Reserve")}})
     assert ("wr", "under") in r and ("wr", "over") in r
+
+
+def _vuelve(jugo, dep="nba", **dato):
+    """Cajas del equipo A en orden: astro aparece donde jugo es 1."""
+    return [{"juan": {"_eq": "A", "_min": 25}, **({"astro": {"_eq": "A", **dato}} if x else {})} for x in jugo]
+
+
+@pytest.mark.parametrize("jugo,dep,dato,estado,plantel,vuelve", [
+    ([1] * 10 + [0] * 12, "nba", {"_min": 33}, None, True, True),         # ya no está en el reporte
+    ([1] * 10 + [0] * 12, "nba", {"_min": 33}, "Day-To-Day", True, True),
+    ([1] * 10 + [0] * 12, "nba", {"_min": 33}, "Out", True, False),
+    ([1] * 10 + [0] * 12, "nba", {"_min": 33}, None, False, False),       # ya no es del equipo
+    ([1] * 10 + [0] * 12, "nba", {"_min": 20}, None, True, False),
+    ([1] * 10 + [0] * 2, "nba", {"_min": 33}, None, True, False),         # pocas ausencias: el promedio casi no cambia
+    ([1] * 8 + [0] * 4 + [1] * 3, "nba", {"_min": 33}, None, True, True), # ya volvió, pero el promedio aún trae juegos sin él
+    ([1] * 8 + [0], "nfl", {"_uso": 1.4}, None, True, True),
+    ([1] * 8 + [0], "nfl", {"_uso": 2, "_pase": 32}, None, True, False)])
+def test_figuras_que_vuelven(monkeypatch, jugo, dep, dato, estado, plantel, vuelve):
+    monkeypatch.setattr(props, "plantel", lambda l, eq: {"astro": "Astro"} if plantel else {})
+    v = props.vuelven(dep, "A", _vuelve(jugo, **dato), {"astro": ("Astro", estado)} if estado else {})
+    assert [x["nombre"] for x in v] == (["Astro"] if vuelve else [])
+
+
+def test_regreso_solo_afecta_el_mas_de():
+    js = {"A": _vuelve([0] * 10)}
+    r = props.riesgos("nba", js, {}, {"A": [{"j": "astro", "nombre": "Astro", "faltas": 10}]})
+    assert "Astro" in r["juan", "over"] and ("juan", "under") not in r
+
+
+@pytest.mark.parametrize("minutos,ausente,calla", [(35, 8, True), (35, 4, False), (29, 8, False)])
+def test_regreso_de_figura_calla_al_modelo(monkeypatch, minutos, ausente, calla):
+    cs = _vuelve([1] * 12 + [0] * ausente, _min=minutos)
+    cajas = {str(i): c for i, c in enumerate(cs)}
+    monkeypatch.setattr(props, "muestra", lambda p, a, n=10: ({"A": list(cajas)[-n:], "B": []}, cajas, []))
+    monkeypatch.setattr(props, "lesiones", lambda l, i: {})
+    monkeypatch.setattr(props, "plantel", lambda l, eq: {"astro": "Astro"})
+    assert bool(props.bajas_modelo({"liga": "nba", "id": "1", "l": "A", "v": "B"}, AH)) == calla
+
+
+def test_plantel_lee_lista_plana_y_por_grupos(monkeypatch):
+    def red(u):
+        if "/roster" in u:
+            assert "/teams/7/" in u
+            return {"athletes": [{"displayName": "Uno Jr."}] if "basketball" in u else [{"position": "offense", "items": [{"displayName": "Dos"}]}]}
+        return {"sports": [{"leagues": [{"teams": [{"team": {"id": "7", "displayName": "A"}}]}]}]}
+    monkeypatch.setattr(props, "bjson", red)
+    for f in (props._equipos, props.plantel):
+        f.cache_clear()
+    assert list(props.plantel("nba", "A").values()) == ["Uno Jr."] and list(props.plantel("nfl", "A").values()) == ["Dos"]
+    for f in (props._equipos, props.plantel):
+        f.cache_clear()
+
+
+def test_recientes_marca_el_regreso_y_usa_solo_10_juegos(monkeypatch):
+    cs = [{"juan": {"_eq": "A", "_min": 25, "player_points": 12.0}, **({"astro": {"_eq": "A", "_min": 34, "player_points": 27.0}} if i < 8 else {})} for i in range(20)]
+    h = [{"id": str(i), "f": f"2026-11-{i + 1:02d}T00:00Z", "l": "A", "v": f"R{i}"} for i in range(20)]
+    monkeypatch.setattr(props, "historia", lambda l: h)
+    monkeypatch.setattr(props, "caja", lambda l, i: cs[int(i)])
+    monkeypatch.setattr(props, "lesiones", lambda l, i: {})
+    monkeypatch.setattr(props, "plantel", lambda l, eq: {"astro": "Astro"})
+    rec, ries = props.recientes({"liga": "nba", "id": "x", "l": "A", "v": "B"}, AH)
+    assert len(rec["player_points", "juan"]) == 10 and ("player_points", "astro") not in rec
+    assert ("juan", "over") in ries
