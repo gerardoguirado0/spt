@@ -1,20 +1,19 @@
 [
  {
-  "id": "401910223|ml|local|0||",
+  "id": "401910230|ml|local|0||",
   "argumento": [
-   "Philadelphia juega su segundo partido en dos noches, de visita, tras ganar anoche en Sacramento; Phoenix descansó dos días (calendario de ESPN, 30-dic-2026).",
-   "Joel Embiid y LeBron James no están confirmados para el segundo partido seguido, y Jaylen Brown está en duda (previas del partido y ESPN, 30-dic-2026).",
-   "Phoenix ganó 6 de sus últimos 10 (marcadores de ESPN, al 29-dic-2026).",
-   "En contra: Philadelphia va 22-11 y ganó sus últimos 3; Phoenix va 16-16 y no tiene a Dillon Brooks ni a Mark Williams."
+   "Minnesota le ganó 113-101 a este mismo Denver, en Denver, hace dos días, y ahora juega en casa (marcador de ESPN, 29-dic-2026 en hora UTC).",
+   "Minnesota va 22-12 y Denver 18-13; Denver no tendrá a Rui Hachimura, Derrick Jones Jr. ni Spencer Jones (ESPN, 31-dic-2026).",
+   "En contra: Minnesota no tiene a Anthony Edwards ni a Jonathan Kuminga, y Denver había ganado 4 seguidos antes de ese partido (ESPN, 31-dic-2026)."
   ],
   "stake": 0.25
  },
  {
-  "id": "401910225|spread|local|8.5||",
+  "id": "401910229|ml|local|0||",
   "argumento": [
-   "Houston juega su segundo partido en dos noches, de visita, tras perder 131-113 con Lakers (ESPN, 30-dic-2026).",
-   "Golden State habría cubierto +8.5 en 4 de sus últimos 5 partidos, aunque perdió 4 de ellos (marcadores de ESPN, al 29-dic-2026).",
-   "En contra: Golden State no tiene a Stephen Curry, Jimmy Butler ni Anthony Davis (ESPN, 30-dic-2026), y Houston va 22-10."
+   "Orlando no tiene a Paolo Banchero, Franz Wagner ni Goga Bitadze (ESPN, 31-dic-2026).",
+   "Orlando perdió 102-79 en Charlotte en su último partido; Indiana ganó 5 de sus últimos 6 y juega en casa (marcadores de ESPN, al 30-dic-2026).",
+   "En contra: Indiana va 15-18, no tiene a Tyrese Haliburton y solo le ganó por 2 a Clippers; Orlando va 17-15."
   ],
   "stake": 0.25
  }
