@@ -3142,5 +3142,8 @@
 {"id":"401910219","f":"2026-12-30T03:30Z","l":"Los Angeles Lakers","v":"Houston Rockets","gl":131,"gv":113},
 {"id":"401910220","f":"2026-12-31T00:00Z","l":"Detroit Pistons","v":"New Orleans Pelicans","gl":115,"gv":97},
 {"id":"401910221","f":"2026-12-31T00:30Z","l":"Toronto Raptors","v":"Washington Wizards","gl":113,"gv":100},
-{"id":"401910222","f":"2026-12-31T01:00Z","l":"Chicago Bulls","v":"Boston Celtics","gl":100,"gv":115}
+{"id":"401910222","f":"2026-12-31T01:00Z","l":"Chicago Bulls","v":"Boston Celtics","gl":100,"gv":115},
+{"id":"401910223","f":"2026-12-31T02:00Z","l":"Phoenix Suns","v":"Philadelphia 76ers","gl":123,"gv":117},
+{"id":"401910224","f":"2026-12-31T02:00Z","l":"Utah Jazz","v":"New York Knicks","gl":111,"gv":115},
+{"id":"401910225","f":"2026-12-31T03:00Z","l":"Golden State Warriors","v":"Houston Rockets","gl":106,"gv":105}
 ]
