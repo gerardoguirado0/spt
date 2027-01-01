@@ -1,19 +1,19 @@
 [
  {
-  "id": "401910230|ml|local|0||",
+  "id": "401875014|ml|visita|0||",
   "argumento": [
-   "Minnesota le ganó 113-101 a este mismo Denver, en Denver, hace dos días, y ahora juega en casa (marcador de ESPN, 29-dic-2026 en hora UTC).",
-   "Minnesota va 22-12 y Denver 18-13; Denver no tendrá a Rui Hachimura, Derrick Jones Jr. ni Spencer Jones (ESPN, 31-dic-2026).",
-   "En contra: Minnesota no tiene a Anthony Edwards ni a Jonathan Kuminga, y Denver había ganado 4 seguidos antes de ese partido (ESPN, 31-dic-2026)."
+   "Lazio es líder de la Serie A con 42 puntos en 16 partidos y 15 goles en contra; Fiorentina es 17.º con 12 puntos y 34 en contra (tabla de ESPN, 1-ene-2027).",
+   "Lazio ganó 8 de sus últimos 10; Fiorentina perdió 4 de sus últimos 5 (marcadores de ESPN, al 20-dic-2026).",
+   "En contra: Lazio juega de visita tras 15 días sin partido, sin Sutalo ni Doekhi y con Taylor en duda (previas italianas, 1-ene-2027)."
   ],
   "stake": 0.25
  },
  {
-  "id": "401910229|ml|local|0||",
+  "id": "401878729|ml|visita|0||",
   "argumento": [
-   "Orlando no tiene a Paolo Banchero, Franz Wagner ni Goga Bitadze (ESPN, 31-dic-2026).",
-   "Orlando perdió 102-79 en Charlotte en su último partido; Indiana ganó 5 de sus últimos 6 y juega en casa (marcadores de ESPN, al 30-dic-2026).",
-   "En contra: Indiana va 15-18, no tiene a Tyrese Haliburton y solo le ganó por 2 a Clippers; Orlando va 17-15."
+   "Aston Villa lleva 7 partidos de Premier League sin perder contra Bournemouth (Opta, previa del 2-ene-2027).",
+   "Villa es octavo con 28 puntos y ganó 3 de sus últimos 4; Bournemouth es décimo con 26 y ganó 1 de sus últimos 6 (ESPN, 1-ene-2027).",
+   "En contra: Villa viene de perder 5-2 con Liverpool, juega de visita y no tendrá a Mings, Goretzka ni Onana; Opta ve favorito a Bournemouth."
   ],
   "stake": 0.25
  }
